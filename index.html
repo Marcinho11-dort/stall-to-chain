@@ -1,0 +1,1429 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>От ларька до торговой сети</title>
+<meta name="claude:search" content="Браузерная игра-симулятор магазина: игрок ставит цены на ценниках, закупает товар и растит уличный ларёк до сети магазинов. Сцена улицы меняется с погодой и форматом бизнеса, итоги дня печатаются кассовым чеком. Модель спроса учится на продажах и показывает, какие данные изменили прогноз. Похоже на tycoon-игру или бизнес-симулятор.">
+<style>
+/* ---------- fonts (OFL, bundled in /fonts) ---------- */
+@font-face{font-family:Unbounded;font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/unbounded-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Unbounded;font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/unbounded-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Unbounded;font-style:normal;font-display:swap;font-weight:200 900;src:url(fonts/unbounded-ruble-wght-normal.woff2) format("woff2");unicode-range:U+20BD}
+@font-face{font-family:Onest;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/onest-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Onest;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/onest-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:Onest;font-style:normal;font-display:swap;font-weight:100 900;src:url(fonts/onest-ruble-wght-normal.woff2) format("woff2");unicode-range:U+20BD}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-display:swap;font-weight:100 800;src:url(fonts/jetbrains-mono-cyrillic-wght-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-display:swap;font-weight:100 800;src:url(fonts/jetbrains-mono-latin-wght-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"JetBrains Mono";font-style:normal;font-display:swap;font-weight:100 800;src:url(fonts/jetbrains-mono-ruble-wght-normal.woff2) format("woff2");unicode-range:U+20BD}
+
+/* ---------- design tokens ----------
+   Signal blue = shop sign, actions.  Price-tag yellow = everything the player sets.
+   Tomato red = money lost (deficit, spoilage, losses). White ground, ink text. */
+:root{
+  --band:#2343D0;--on-band:#fff;--band-track:rgba(255,255,255,.28);--band-chip:rgba(255,255,255,.16);--band-line:rgba(255,255,255,.55);--band-neg:#FFC2BC;
+  --blue:#2343D0;--blue-2:#1A33A8;--blue-soft:#E8ECFF;--on-blue:#fff;--pos:#1A33A8;
+  --yellow:#FFD43B;--tag-ink:#211A00;--red:#D93226;--red-soft:#FDEAE8;
+  --bg:#fff;--surface:#F3F4F7;--ink:#15171C;--mute:#5C6270;--line:#E1E3E9;--shelf:#CED2DB;--shelf-2:#A9AFBC;--hover:rgba(21,23,28,.07);
+  --focus:#2343D0;--toast-bg:#15171C;--toast-ink:#fff;--paper:#fff;--paper-ink:#1E2026;
+  --r-m:14px;--r-l:22px;
+  --f-sign:Unbounded,"Arial Black",system-ui,sans-serif;
+  --f-text:Onest,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --band:#17215E;--on-band:#EEF0FA;--band-track:rgba(255,255,255,.2);--band-chip:rgba(255,255,255,.12);--band-line:rgba(255,255,255,.4);--band-neg:#FF9F95;
+  --blue:#7B91FF;--blue-2:#A6B5FF;--blue-soft:#1D2550;--on-blue:#0C1030;--pos:#A6B5FF;
+  --red:#FF6F62;--red-soft:#3B1E22;
+  --bg:#0D1020;--surface:#161A2E;--ink:#EDEFF6;--mute:#9CA3B5;--line:#272C45;--shelf:#2E3454;--shelf-2:#1F2440;--hover:rgba(255,255,255,.08);
+  --focus:#FFD43B;--toast-bg:#EDEFF6;--toast-ink:#0D1020;--paper:#FBFAF6;
+  color-scheme:dark}}
+:root[data-theme=dark]{
+  --band:#17215E;--on-band:#EEF0FA;--band-track:rgba(255,255,255,.2);--band-chip:rgba(255,255,255,.12);--band-line:rgba(255,255,255,.4);--band-neg:#FF9F95;
+  --blue:#7B91FF;--blue-2:#A6B5FF;--blue-soft:#1D2550;--on-blue:#0C1030;--pos:#A6B5FF;
+  --red:#FF6F62;--red-soft:#3B1E22;
+  --bg:#0D1020;--surface:#161A2E;--ink:#EDEFF6;--mute:#9CA3B5;--line:#272C45;--shelf:#2E3454;--shelf-2:#1F2440;--hover:rgba(255,255,255,.08);
+  --focus:#FFD43B;--toast-bg:#EDEFF6;--toast-ink:#0D1020;--paper:#FBFAF6;
+  color-scheme:dark}
+
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--f-text);overflow-x:clip;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4{margin:0;font-family:var(--f-sign);font-weight:700;line-height:1.12;letter-spacing:-.01em}
+button,input,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
+.num{font-variant-numeric:tabular-nums}
+.pos{color:var(--pos)}.neg{color:var(--red)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- buttons ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:var(--surface);font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,box-shadow .15s,transform .1s}
+.btn:active:not(:disabled){transform:translateY(1px)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--blue);color:var(--on-blue)}
+.btn.primary:hover:not(:disabled){background:var(--blue-2)}
+.btn.big{width:100%;min-height:56px;border-radius:16px;font:700 17px/1.1 var(--f-sign)}
+.btn.ghost{background:transparent;box-shadow:inset 0 0 0 2px var(--line)}
+.btn.ghost:hover:not(:disabled){box-shadow:inset 0 0 0 2px var(--blue)}
+.btn.danger{background:var(--red-soft);color:var(--red)}
+.btn.small{padding:0 14px;font-size:15px;border-radius:10px}
+</style>
+</head>
+<body class="on-shop">
+
+<style>
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:20px;padding:10px clamp(16px,4vw,40px);background:var(--band);color:var(--on-band)}
+.brand{display:flex;align-items:center;gap:10px;color:inherit;text-decoration:none;font:700 14px/1.08 var(--f-sign)}
+.brand svg{width:38px;height:38px;flex:none}
+.kpis{display:flex;gap:clamp(16px,3.5vw,44px);margin:0 0 0 auto}
+.kpi dt{font-size:13px;opacity:.8}
+.kpi dd{margin:0;display:flex;align-items:center;gap:8px;font:700 19px/1.2 var(--f-sign);white-space:nowrap}
+.kpi.neg dd{color:var(--band-neg)}
+.repbar{display:block;width:46px;height:6px;border-radius:3px;background:var(--band-track);overflow:hidden}
+.repbar b{display:block;height:100%;border-radius:3px;background:var(--yellow);transition:width .4s}
+@media (max-width:600px){.top{gap:12px;padding:8px 16px}.brand span,#kDayBox{display:none}.kpi dd{font-size:16px}.repbar{width:30px}}
+</style>
+<header class="top">
+  <a class="brand" href="#shop" aria-label="От ларька до сети, витрина">
+    <svg viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="11" fill="#fff"/><rect x="9" y="17" width="22" height="16" rx="2" fill="#2343D0"/><path d="M7 11h26v6H7z" fill="#FFD43B"/><path d="M7 11h4.33v6H7zm8.67 0H20v6h-4.33zm8.66 0h4.34v6h-4.34z" fill="#fff"/><path d="M7 17a2.17 2.17 0 0 0 4.33 0 2.17 2.17 0 0 0 4.34 0 2.17 2.17 0 0 0 4.33 0 2.17 2.17 0 0 0 4.33 0 2.17 2.17 0 0 0 4.34 0 2.17 2.17 0 0 0 4.33 0z" fill="#FFD43B"/><rect x="13" y="22" width="14" height="7" rx="1" fill="#DCE9FB"/></svg>
+    <span>От ларька<br>до сети</span>
+  </a>
+  <dl class="kpis">
+    <div class="kpi" id="kDayBox"><dt>День</dt><dd id="kDay">1</dd></div>
+    <div class="kpi" id="kCashBox"><dt>Касса</dt><dd id="kCash" class="num">3&nbsp;000&nbsp;₽</dd></div>
+    <div class="kpi" title="100% — обычный поток покупателей. Дефицит снижает репутацию, полные полки поднимают до 120%."><dt>Репутация</dt><dd><span id="kRep">100%</span><i class="repbar"><b id="kRepBar" style="width:83%"></b></i></dd></div>
+  </dl>
+</header>
+
+<style>
+.scene{position:relative;height:clamp(280px,32vw,420px);overflow:hidden;background:#CFEBFF;isolation:isolate}
+.scene>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cap{position:absolute;z-index:1;left:clamp(16px,4vw,40px);top:clamp(14px,2.6vw,32px);width:max-content;max-width:min(540px,calc(100% - 32px));color:var(--sky-ink,#0E1D47);text-shadow:0 0 14px var(--sky-halo,transparent),0 0 3px var(--sky-halo,transparent)}
+.cap h1{font:800 clamp(30px,4.6vw,52px)/1.05 var(--f-sign);letter-spacing:-.02em}
+.cap p{margin:8px 0 0;display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+.cap p svg{width:22px;height:22px;flex:none}
+.cap small{display:block;margin-top:2px;font-size:14px;font-weight:500;color:var(--sky-sub,#24365F)}
+.scene.trading .pw{animation:walk .26s ease-in-out infinite alternate}
+@keyframes walk{to{transform:translateY(-2.5px)}}
+.fx-rain{animation:rain .5s linear infinite}
+@keyframes rain{to{transform:translate(-12px,36px)}}
+.fx-snow{animation:snow 3.6s linear infinite}
+@keyframes snow{to{transform:translate(10px,48px)}}
+@media (max-width:600px){.cap p{font-size:15px}.cap small{font-size:13px}}
+</style>
+<section class="scene" id="scene" aria-label="Улица с вашим магазином">
+  <svg id="sceneSvg" role="img" aria-labelledby="sceneDesc"><title id="sceneDesc">Улица с вашим магазином</title></svg>
+  <div class="cap" id="cap">
+    <h1 id="dayTitle">День 1</h1>
+    <p id="wxLine"></p>
+    <small id="wxSub"></small>
+  </div>
+</section>
+
+<style>
+.tabs{border-bottom:1px solid var(--line);background:var(--bg)}
+.tabs-in{max-width:1240px;margin:0 auto;padding:0 clamp(10px,3vw,32px);display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.tabs-in::-webkit-scrollbar{display:none}
+.tabs button{position:relative;flex:none;min-height:54px;padding:0 14px;border:0;background:none;font-size:16px;font-weight:600;color:var(--mute);cursor:pointer}
+.tabs button:hover{color:var(--ink)}
+.tabs button[aria-selected=true]{color:var(--ink)}
+.tabs button[aria-selected=true]::after{content:"";position:absolute;left:10px;right:10px;bottom:-1px;height:3px;border-radius:3px 3px 0 0;background:var(--blue)}
+.badge{display:inline-grid;place-items:center;min-width:24px;height:22px;margin-left:6px;padding:0 7px;border-radius:11px;background:var(--yellow);color:var(--tag-ink);font:700 13px/1 var(--f-text);vertical-align:1px}
+main{max-width:1240px;margin:0 auto;padding:26px clamp(16px,4vw,40px) 64px}
+.view[hidden]{display:none}
+.view>h2,.sec-title{font-size:clamp(21px,2.5vw,28px)}
+.lead{margin:8px 0 0;color:var(--mute);max-width:66ch}
+</style>
+<nav class="tabs" aria-label="Разделы игры">
+  <div class="tabs-in" role="tablist">
+    <button role="tab" id="tab-shop" data-t="shop" aria-controls="t-shop" aria-selected="true">Витрина</button>
+    <button role="tab" id="tab-books" data-t="books" aria-controls="t-books" aria-selected="false">Учёт</button>
+    <button role="tab" id="tab-growth" data-t="growth" aria-controls="t-growth" aria-selected="false">Развитие</button>
+    <button role="tab" id="tab-learn" data-t="learn" aria-controls="t-learn" aria-selected="false">Адаптация<span class="badge" id="learnBadge" hidden></span></button>
+  </div>
+</nav>
+
+<main>
+<style>
+.hint{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px;margin-bottom:24px;padding:16px 18px;border-radius:var(--r-l);background:var(--blue-soft)}
+.hint ol{flex:1;display:flex;flex-wrap:wrap;gap:10px 28px;margin:0;padding:0;list-style:none;counter-reset:s}
+.hint li{display:flex;align-items:center;gap:10px;font-weight:500;counter-increment:s}
+.hint li::before{content:counter(s);flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--yellow);color:var(--tag-ink);font:700 14px/1 var(--f-sign)}
+.shop{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:36px;align-items:start}
+.shelf-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.prod{position:relative;display:grid;grid-template-columns:76px minmax(0,1fr) auto minmax(92px,auto) auto;grid-template-areas:"ill head price fc order";align-items:center;gap:10px 22px;padding:22px 6px 28px}
+.prod::after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;border-radius:3px;background:linear-gradient(var(--shelf) 0 6px,var(--shelf-2) 6px)}
+.p-ill{grid-area:ill;align-self:end;margin-bottom:-12px}
+.p-ill svg{display:block;width:76px;height:76px}
+.p-head{grid-area:head}
+.p-head h3{font-size:19px}
+.p-meta{margin:4px 0 0;font-size:15px}
+.p-meta b{font-family:var(--f-sign)}
+.p-meta .burn{color:var(--red);font-weight:600}
+.p-sub{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.p-last{margin:10px 0 0;font-size:13px;color:var(--mute)}
+.lb{display:flex;width:150px;max-width:100%;height:6px;margin-bottom:5px;border-radius:3px;overflow:hidden;background:var(--line)}
+.lb .s{background:var(--blue)}.lb .l{background:var(--red)}
+.p-price{grid-area:price}.p-fc{grid-area:fc}.p-order{grid-area:order}
+.fl{display:block;margin-bottom:6px;font-size:13px;font-weight:500;color:var(--mute)}
+.p-price small,.p-order small,.p-fc small{display:block;margin-top:6px;font-size:13px;color:var(--mute)}
+.p-price small.neg{color:var(--red)}
+.p-fc b{display:block;font:700 27px/1 var(--f-sign)}
+.p-fc b span{margin-left:3px;font:500 14px var(--f-text);color:var(--mute)}
+.auto{margin-left:6px;padding:1px 7px;border-radius:6px;background:var(--blue-soft);color:var(--blue-2);font-size:13px;font-style:normal;font-weight:600}
+.step{display:inline-flex;align-items:center;height:50px;padding:3px;border-radius:12px;background:var(--surface)}
+.step .sb{flex:none;width:44px;height:44px;border:0;border-radius:9px;background:transparent;font-size:20px;font-weight:600;cursor:pointer}
+.step .sb:hover{background:var(--hover)}
+.step input{width:54px;height:44px;padding:0;border:0;background:transparent;text-align:center;font:700 19px/1 var(--f-sign);-moz-appearance:textfield;appearance:textfield}
+.step input::-webkit-outer-spin-button,.step input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.step input:disabled{opacity:1;-webkit-text-fill-color:currentColor}
+.qty .sb{font-size:15px}
+.qty input{font:700 20px/1 var(--f-text)}
+.tag{position:relative;padding-left:16px;border-radius:7px 12px 12px 7px;background:var(--yellow);color:var(--tag-ink);--hover:rgba(0,0,0,.08)}
+.tag::before{content:"";position:absolute;left:5px;top:50%;width:8px;height:8px;margin-top:-4px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.16),inset 0 1px 2px rgba(0,0,0,.25)}
+.tag input{width:50px;font-size:21px;text-align:right}
+.tag .rub{margin:0 3px 0 3px;font:700 17px/1 var(--f-sign)}
+.is-auto{padding-right:14px}
+.rec{display:block;min-height:40px;margin-top:2px;padding:8px 0;border:0;background:none;font-size:14px;font-weight:600;color:var(--blue-2);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:pointer}
+.rec:disabled{color:var(--mute);text-decoration:none;cursor:default}
+.till{position:sticky;top:76px;padding:22px;border-radius:var(--r-l);background:var(--surface)}
+.till-sum>span{display:block;font-size:14px;color:var(--mute)}
+.till-sum b{display:block;margin:2px 0 4px;font:800 34px/1.1 var(--f-sign);letter-spacing:-.02em}
+.till-sum small{font-size:14px;font-weight:600}
+.till-list{display:grid;gap:12px;margin:18px 0}
+.till-list>div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 12px;font-size:15px}
+.till-list dt{color:var(--mute)}.till-list dd{margin:0;font-weight:600}
+.meter{display:block;width:100%;height:8px;border-radius:4px;background:var(--line);overflow:hidden}
+.meter b{display:block;height:100%;border-radius:4px;background:var(--blue);transition:width .3s}
+.meter.full b{background:var(--red)}
+.till-warn{margin:0 0 14px;padding:10px 12px;border-radius:10px;background:var(--red-soft);color:var(--red);font-size:14px;font-weight:500}
+.till-auto{margin:0 0 14px;font-size:14px;font-weight:600;color:var(--blue-2)}
+.till-note{margin:12px 0 0;font-size:13px;color:var(--mute)}
+@media (max-width:900px){
+  .shop{grid-template-columns:minmax(0,1fr)}
+  .till{position:fixed;left:0;right:0;top:auto;bottom:0;z-index:30;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:8px 14px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:var(--bg);box-shadow:0 -8px 30px rgba(10,14,30,.16)}
+  .till-list,.till-note{display:none}
+  .till-sum{order:1}.till .btn.big{order:2;width:auto;min-height:52px;padding:0 20px;font-size:15px}
+  .till-warn,.till-auto{order:3;grid-column:1/-1;margin:0;padding:6px 10px;font-size:13px}
+  .till-sum b{margin:0;font-size:22px}
+  .till-sum>span{font-size:13px}
+  .till-sum small{font-size:13px}
+  body.on-shop{padding-bottom:104px}
+}
+@media (max-width:720px){
+  .prod{grid-template-columns:60px minmax(0,1fr) auto;grid-template-areas:"ill head fc" "price price order";gap:14px 12px;padding:18px 2px 26px}
+  .p-ill{align-self:start;margin:0}
+  .p-ill svg{width:60px;height:60px}
+  .p-head h3{font-size:17px}
+  .p-fc{text-align:right;align-self:start}
+  .p-fc b{font-size:23px}
+  .p-order{justify-self:end;text-align:right}
+  .rec{margin-left:auto}
+}
+@media (max-width:600px){
+  .hint{display:block;padding:14px 16px}.hint ol{flex-direction:column;gap:10px}.hint li{font-size:15px;align-items:flex-start}.hint li::before{width:24px;height:24px;font-size:12px}.hint .btn{margin-top:12px}
+  .xl{display:none}
+}
+@media (min-width:601px){.xs{display:none}}
+@media (max-width:400px){
+  .step .sb{width:40px}.step input{width:44px}.tag input{width:42px}.tag{padding-left:14px}
+}
+</style>
+<section id="t-shop" class="view" role="tabpanel" aria-labelledby="tab-shop">
+  <div class="hint" id="hint" hidden>
+    <ol>
+      <li>Поставьте цены и закажите товар</li>
+      <li>Откройте день и посмотрите чек</li>
+      <li>Система учится на продажах и всё точнее советует заказ</li>
+    </ol>
+    <button class="btn ghost small" id="hintClose">Понятно</button>
+  </div>
+  <div class="shop">
+    <div>
+      <div class="shelf-head">
+        <h2 class="sec-title" id="shelfTitle">Витрина на день 1</h2>
+        <button class="btn ghost small" id="fillRec">Заказать всё по прогнозу</button>
+      </div>
+      <div id="prodRows"></div>
+    </div>
+    <aside class="till" id="till" aria-label="Закупка на день">
+      <div class="till-sum">
+        <span>Закупка на день</span>
+        <b id="sumBuy" class="num">0&nbsp;₽</b>
+        <small id="expProfit"></small>
+      </div>
+      <dl class="till-list">
+        <div><dt>Расходы в день</dt><dd id="fixedCost" class="num"></dd></div>
+        <div><dt>Склад после закупки</dt><dd id="capTxt" class="num"></dd><i class="meter" id="capMeter"><b id="capBar"></b></i></div>
+      </dl>
+      <p class="till-warn" id="tillWarn" hidden></p>
+      <p class="till-auto" id="tillAuto" hidden></p>
+      <button class="btn primary big" id="openDay">Открыть день</button>
+      <p class="till-note">Закупка оплачивается сразу, аренда списывается вечером.</p>
+    </aside>
+  </div>
+</section>
+
+<style>
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 32px}
+.fig{padding:16px 18px;border-radius:var(--r-m);background:var(--surface)}
+.fig span{display:block;font-size:14px;color:var(--mute)}
+.fig b{display:block;margin-top:6px;font:800 clamp(20px,2.4vw,28px)/1.1 var(--f-sign);letter-spacing:-.02em}
+.fig b small{display:block;margin-top:4px;font:500 14px/1.3 var(--f-text);letter-spacing:0;color:var(--mute)}
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.chart{margin:0}
+.chart figcaption{margin-bottom:10px;font:700 17px/1.2 var(--f-sign)}
+.chart svg{display:block;width:100%;height:210px}
+.ch-grid{stroke:var(--line)}
+.ch-txt{fill:var(--mute);font:13px var(--f-text)}
+.ch-bar{fill:var(--blue)}.ch-bar.neg{fill:var(--red)}
+.ch-line{fill:none;stroke:var(--blue);stroke-width:2.5;stroke-linejoin:round}
+.ch-area{fill:var(--blue);opacity:.1}
+.ch-dot{fill:var(--blue)}
+.ch-line.raw{stroke-width:1.5;opacity:.4}
+.ch-trend{fill:none;stroke:var(--blue);stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round}
+.ch-last{fill:var(--ink);font:700 14px var(--f-sign)}
+.ledger{margin-top:40px}
+.ledger h3{margin-bottom:10px;font-size:17px}
+.tbl{max-height:440px;overflow:auto}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{position:sticky;top:0;background:var(--bg);font-size:13px;font-weight:600;color:var(--mute)}
+.r{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media (max-width:800px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.charts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="t-books" class="view" role="tabpanel" aria-labelledby="tab-books" hidden>
+  <h2 id="booksTitle">Деньги появятся после первого дня</h2>
+  <p class="lead" id="booksLead">Здесь будут выручка, прибыль и все операции по кассе.</p>
+  <div class="figs">
+    <div class="fig"><span>Выручка за всё время</span><b id="fRev" class="num">0&nbsp;₽</b></div>
+    <div class="fig"><span>Прибыль за всё время</span><b id="fProfit" class="num">0&nbsp;₽</b></div>
+    <div class="fig"><span>Прибыль за 7 дней</span><b id="f7" class="num">0&nbsp;₽</b></div>
+    <div class="fig"><span>Лучший день</span><b id="fBest" class="num">нет</b></div>
+  </div>
+  <div class="charts">
+    <figure class="chart"><figcaption>Прибыль по дням</figcaption><svg id="cProfit" role="img" aria-label="График прибыли по дням"></svg></figure>
+    <figure class="chart"><figcaption>Касса на конец дня</figcaption><svg id="cCash" role="img" aria-label="График кассы на конец дня"></svg></figure>
+  </div>
+  <div class="ledger">
+    <h3>Журнал операций</h3>
+    <div class="tbl"><table><thead><tr><th>День</th><th>Операция</th><th class="r">Сумма</th></tr></thead><tbody id="ledger"></tbody></table></div>
+  </div>
+</section>
+
+<style>
+.path{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:22px 0 28px;padding:0;list-style:none}
+.path li{padding:16px;border-radius:var(--r-m);background:var(--surface)}
+.path li.done{background:var(--blue-soft)}
+.path li.now{box-shadow:inset 0 0 0 3px var(--blue)}
+.path svg{display:block;width:72px;height:48px;margin-bottom:10px}
+.path b{display:block;font:700 15px/1.2 var(--f-sign)}
+.path span{font-size:13px;color:var(--mute)}
+.next{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px 28px;align-items:center;padding:26px;border-radius:var(--r-l);background:var(--band);color:var(--on-band)}
+.next h3{font-size:clamp(20px,2.2vw,24px)}
+.next ul{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0;padding:0;list-style:none}
+.next li{padding:6px 12px;border-radius:999px;background:var(--band-chip);font-size:14px}
+.next p{margin:12px 0 0;font-size:14px;opacity:.88;max-width:62ch}
+.next .btn{min-width:200px;background:var(--yellow);color:var(--tag-ink);font-family:var(--f-sign)}
+.next .btn:disabled{opacity:1;background:transparent;color:var(--on-band);box-shadow:inset 0 0 0 2px var(--band-line)}
+.autos-title{margin:40px 0 0;font-size:clamp(19px,2.2vw,24px)}
+.autos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px}
+.auto-card{display:grid;grid-template-columns:56px minmax(0,1fr);gap:4px 16px;padding:20px;border:2px solid var(--line);border-radius:var(--r-m)}
+.auto-card>svg{grid-row:span 3;width:56px;height:56px}
+.auto-card h3{font-size:17px}
+.auto-card p{margin:0;font-size:14px;color:var(--mute)}
+.auto-card .act{margin-top:12px}
+.switch{display:inline-flex;align-items:center;gap:10px;min-height:44px;font-weight:600;cursor:pointer}
+.switch input{position:relative;width:48px;height:28px;margin:0;border-radius:14px;background:var(--line);cursor:pointer;-webkit-appearance:none;appearance:none;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.switch input:checked{background:var(--blue)}
+.switch input:checked::after{transform:translateX(20px)}
+@media (max-width:700px){.path{grid-template-columns:repeat(2,minmax(0,1fr))}.next{grid-template-columns:minmax(0,1fr)}.autos{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="t-growth" class="view" role="tabpanel" aria-labelledby="tab-growth" hidden>
+  <h2 id="growthTitle">Следующая цель: магазин</h2>
+  <p class="lead">Каждый шаг увеличивает поток покупателей и склад, но и расходы. Модель спроса общая для всех точек.</p>
+  <ol class="path" id="path"></ol>
+  <div class="next" id="nextStep"></div>
+  <h2 class="autos-title">Автоматизация</h2>
+  <p class="lead">Автоматика опирается на то, что выучила система, поэтому полезнее после нескольких дней торговли.</p>
+  <div class="autos" id="autos"></div>
+</section>
+
+<style>
+.learn-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px 24px}
+.learn-ctl{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.formula{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:20px 0 24px;font-size:15px}
+.formula span{padding:6px 12px;border-radius:999px;background:var(--surface);font-weight:600}
+.formula span.y{background:var(--yellow);color:var(--tag-ink)}
+.formula i{font-style:normal;color:var(--mute)}
+.jsonbox{margin:0 0 20px}
+.jsonbox textarea{width:100%;height:160px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface);font:13px/1.5 var(--f-mono)}
+.lgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.lp{padding:18px;border-radius:var(--r-m);background:var(--surface)}
+.lp header{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.lp header svg{width:42px;height:42px;flex:none}
+.lp h3{font-size:17px}
+.lp-row{display:flex;justify-content:space-between;gap:10px;margin-top:12px;font-size:14px}
+.lp-row span{color:var(--mute)}.lp-row b{white-space:nowrap}
+.lp-bar{position:relative;height:8px;margin-top:6px;border-radius:4px;background:var(--line)}
+.lp-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:4px;background:var(--blue)}
+.lp-bar u{position:absolute;top:-3px;width:2px;height:14px;margin-left:-1px;background:var(--ink);opacity:.55}
+.lp-wx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:8px}
+.lp-wx span{display:flex;flex-direction:column;align-items:center;gap:2px;padding:7px 0;border-radius:9px;background:var(--bg);font-size:13px;font-weight:700}
+.lp-wx svg{width:20px;height:20px}
+.lp-wx .up{background:var(--blue-soft);color:var(--blue-2)}
+.lp-wx .down{background:var(--red-soft);color:var(--red)}
+.learn-2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:32px;margin-top:36px}
+.note{margin:8px 0 0;font-size:13px;color:var(--mute)}
+.changes h3{margin-bottom:6px;font-size:17px}
+.log{max-height:440px;overflow:auto;padding-right:6px}
+.log h4{margin:16px 0 4px;font-size:14px;color:var(--mute)}
+.log ul,.learned ul{margin:0;padding:0;list-style:none}
+.log li,.learned li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.log li svg,.learned li svg{width:30px;height:30px}
+.log small,.learned small{display:block;font-size:13px;color:var(--mute)}
+.empty{padding:18px;border-radius:var(--r-m);background:var(--surface);color:var(--mute);font-size:15px}
+.store{margin-top:32px;font-size:14px;color:var(--mute)}
+.store code{padding:2px 6px;border-radius:5px;background:var(--surface);font:13px var(--f-mono);color:var(--ink)}
+@media (max-width:1000px){.lgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.learn-2{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:640px){.lgrid{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section id="t-learn" class="view" role="tabpanel" aria-labelledby="tab-learn" hidden>
+  <div class="learn-head">
+    <div>
+      <h2 id="learnTitle">Система пока ничего не знает о покупателях</h2>
+      <p class="lead">Стартовые параметры одинаковы для всех товаров. После каждого дня они сдвигаются к фактическим продажам, а каждый сдвиг записывается с причиной.</p>
+    </div>
+    <div class="learn-ctl">
+      <label class="switch"><input type="checkbox" id="adaptOn" checked>Обучение</label>
+      <button class="btn ghost small" id="exportBtn">Копировать JSON</button>
+      <button class="btn danger small" id="resetAdapt">Сбросить адаптацию</button>
+    </div>
+  </div>
+  <div class="formula" aria-label="Формула прогноза">
+    <span>базовый спрос</span><i>×</i><span>погода</span><i>×</i><span class="y">(цена ÷ обычная)<sup>−чувствительность</sup></span><i>×</i><span>число точек</span><i>×</i><span>репутация</span>
+  </div>
+  <div class="jsonbox" id="jsonBox" hidden><textarea id="jsonTxt" readonly aria-label="Параметры адаптации в формате JSON"></textarea></div>
+  <div class="lgrid" id="learnGrid"></div>
+  <div class="learn-2">
+    <figure class="chart"><figcaption>Ошибка прогноза по дням</figcaption><svg id="cErr" role="img" aria-label="График ошибки прогноза"></svg><p class="note" id="errNote">Средняя ошибка по товарам, которых хватило. При дефиците настоящий спрос неизвестен, такие товары не считаются.</p></figure>
+    <div class="changes"><h3>Что изменилось и почему</h3><div class="log" id="adaptLog"></div></div>
+  </div>
+  <p class="store">Состояние хранится в этом браузере, в localStorage: <code>stall.game.v1</code> для игры и <code>stall.model.v1</code> для параметров адаптации. Сброс адаптации не трогает игру.</p>
+</section>
+</main>
+
+<style>
+.foot{background:var(--band);color:var(--on-band)}
+.foot-in{max-width:1240px;margin:0 auto;padding:28px clamp(16px,4vw,40px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px}
+.foot p{margin:0;max-width:60ch}
+.foot .btn{background:transparent;color:var(--on-band);box-shadow:inset 0 0 0 2px var(--band-line)}
+.foot .btn:hover{box-shadow:inset 0 0 0 2px var(--on-band)}
+</style>
+<footer class="foot">
+  <div class="foot-in">
+    <p>Прогресс сохраняется в этом браузере автоматически. Цель игры — сеть из трёх точек.</p>
+    <button class="btn" id="resetAll">Начать игру заново</button>
+  </div>
+</footer>
+
+<style>
+dialog{width:min(560px,calc(100% - 24px));max-height:calc(100dvh - 32px);padding:0;border:0;border-radius:24px;background:var(--surface);color:var(--ink);overflow:auto;box-shadow:0 30px 80px rgba(8,10,24,.35)}
+dialog::backdrop{background:rgba(10,12,28,.55)}
+dialog[open]{animation:sheet .32s cubic-bezier(.2,.8,.2,1)}
+@keyframes sheet{from{transform:translateY(24px);opacity:0}}
+.sheet{padding:20px}
+.paper-wrap{filter:drop-shadow(0 6px 14px rgba(10,12,28,.16))}
+.paper{--z:9px;padding:22px 20px calc(var(--z) + 18px);background:var(--paper);color:var(--paper-ink);font:14px/1.55 var(--f-mono);
+  -webkit-mask:linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) bottom/calc(2*var(--z)) var(--z) repeat-x;
+  mask:linear-gradient(#000 0 0) top/100% calc(100% - var(--z)) no-repeat,conic-gradient(from -45deg at bottom,#000 90deg,#0000 0) bottom/calc(2*var(--z)) var(--z) repeat-x}
+dialog[open] .paper{animation:print .55s steps(12) both}
+@keyframes print{from{clip-path:inset(0 0 100% 0)}to{clip-path:inset(0)}}
+.r-head{margin-bottom:12px;text-align:center}
+.r-head b{display:block;font:800 18px/1.25 var(--f-sign)}
+.r-head span{display:block;color:#5C6270}
+.r-wx{display:inline-flex!important;align-items:center;gap:6px;margin-top:4px}
+.r-wx svg{width:18px;height:18px}
+.r-lines{width:100%;border-collapse:collapse;font-size:14px}
+.r-lines td{padding:2px 0;border:0}
+.r-lines td.q{padding-right:12px;color:#5C6270;text-align:right;white-space:nowrap}
+.r-lines td.s{text-align:right;white-space:nowrap}
+.r-sep{margin:10px 0;border-top:1.5px dashed #B8BDC8}
+.r-sep.dbl{border-top:3px double #8B909C}
+.r-tot{display:grid;gap:2px;margin:0}
+.r-tot div{display:flex;justify-content:space-between;gap:12px}
+.r-tot dd{margin:0;white-space:nowrap}
+.r-total{display:flex;justify-content:space-between;align-items:baseline;font-weight:800}
+.r-total b{font-size:24px}
+.r-total.neg b{color:#C42B21}
+.r-note{margin:4px 0 0;color:#3A3F4B}
+.r-code{display:flex;justify-content:center;gap:2px;height:34px;margin-top:16px}
+.r-code i{background:#1E2026}
+.learned{margin-top:22px}
+.learned h3{margin-bottom:4px;font-size:17px}
+.learned .note{margin-bottom:6px}
+.sheet-foot{position:sticky;bottom:0;padding:18px 0 2px;background:linear-gradient(transparent,var(--surface) 26%)}
+@media (max-width:600px){
+  dialog{width:100%;max-width:100%;max-height:94dvh;margin:auto 0 0;border-radius:24px 24px 0 0}
+  .sheet{padding:16px 16px calc(14px + env(safe-area-inset-bottom))}
+  .paper{padding:20px 16px calc(var(--z) + 16px);font-size:13px}
+  .r-lines{font-size:13px}
+}
+.toast{position:fixed;left:50%;bottom:24px;z-index:60;max-width:min(92vw,520px);padding:12px 18px;border-radius:14px;background:var(--toast-bg);color:var(--toast-ink);font-size:15px;font-weight:500;box-shadow:0 10px 30px rgba(0,0,0,.22);opacity:0;pointer-events:none;transform:translate(-50%,14px);transition:opacity .2s,transform .2s}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+@media (max-width:900px){body.on-shop .toast{bottom:108px}}
+</style>
+<dialog id="report" aria-labelledby="repTitle">
+  <div class="sheet">
+    <div class="paper-wrap"><div class="paper" id="receipt"></div></div>
+    <div class="learned" id="learned"></div>
+    <div class="sheet-foot"><button class="btn primary big" id="closeRep">Следующий день</button></div>
+  </div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+'use strict';
+/* =========================================================
+   Data. PRODUCTS hold the hidden "truth" about customers:
+   neither the player nor the model sees base/el/w.
+   ========================================================= */
+const WEATHER = {
+  sun:  {name:'ясно',    acc:'ясную погоду', loc:'в ясную погоду', p:.35},
+  hot:  {name:'жара',    acc:'жару',         loc:'в жару',         p:.20},
+  rain: {name:'дождь',   acc:'дождь',        loc:'в дождь',        p:.25},
+  cold: {name:'холодно', acc:'холод',        loc:'в холод',        p:.20},
+};
+const WKEYS = Object.keys(WEATHER);
+const PRODUCTS = [
+  {id:'bread', name:'Хлеб',         cost:25, ref:35, base:30, el:.6,  w:{sun:1,hot:.85,rain:1.1,cold:1.25}, life:2, tone:'#D9913F'},
+  {id:'milk',  name:'Молоко',       cost:50, ref:70, base:18, el:.9,  w:{sun:1,hot:1,rain:1,cold:1.1},      life:4, tone:'#FFFFFF'},
+  {id:'water', name:'Вода',         cost:18, ref:40, base:16, el:1.3, w:{sun:1.2,hot:2.4,rain:.6,cold:.5},  life:0, tone:'#9FD0FF'},
+  {id:'coffee',name:'Кофе с собой', cost:45, ref:90, base:13, el:1.1, w:{sun:.9,hot:.6,rain:1.4,cold:1.8}, life:1, tone:'#C8834A'},
+  {id:'chips', name:'Чипсы',        cost:45, ref:75, base:11, el:1.7, w:{sun:1.1,hot:1,rain:1.2,cold:.9},   life:0, tone:'#FFD43B'},
+  {id:'ice',   name:'Мороженое',    cost:45, ref:80, base:9,  el:1.4, w:{sun:1.3,hot:3,rain:.4,cold:.2},    life:0, tone:'#FF9DB4'},
+];
+const PBY = Object.fromEntries(PRODUCTS.map(p=>[p.id,p]));
+const NEVER = 1e9;
+const STAGES = [
+  {name:'Ларёк',   scale:1,   cap:160, rent:700, staff:0},
+  {name:'Магазин', scale:2.2, cap:520, rent:900, staff:700},
+];
+const SHOP_PRICE = 8000;
+const outletPrice = () => 20000 + 6000*(G.outlets-1);
+const UPGRADES = {
+  autoOrder:{name:'Автозаказ', price:2000, desc:'Каждое утро сам заполняет заказ: прогноз системы плюс запас, минус остаток на складе.'},
+  autoPrice:{name:'Автоцены',  price:3500, desc:'Ставит цену с наибольшей ожидаемой прибылью по выученной чувствительности к цене.'},
+};
+const INIT_MODEL = () => ({
+  params: Object.fromEntries(PRODUCTS.map(p=>[p.id,{L:12, e:1, w:{sun:1,hot:1,rain:1,cold:1}, k:1.2}])),
+  log: [], errHistory: [], on: true,
+});
+const RATES = {L:.30, w:.25, e:.12, k:.05};
+const GKEY = 'stall.game.v1', MKEY = 'stall.model.v1', UKEY = 'stall.ui.v1';
+
+/* ---------- icons (drawn for this game) ---------- */
+const SH = '<ellipse cx="32" cy="58" rx="15" ry="3" fill="#000" opacity=".13"/>';
+const ICON = {
+  bread:`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="55" rx="24" ry="3.5" fill="#000" opacity=".13"/><path d="M7 40c0-11 11-19 25-19s25 8 25 19v6a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z" fill="#D9913F"/><path d="M7 44h50v2a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z" fill="#B9722C"/><path d="M21 27l-5 9M32 25l-5 10M43 27l-5 9" stroke="#F6CF8E" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  milk:`<svg viewBox="0 0 64 64" aria-hidden="true">${SH}<path d="M22 7h20v7H22z" fill="#C9D1E3"/><path d="M18 26l4-12h20l4 12z" fill="#E4E9F4"/><path d="M32 14l-4 12h18l-4-12z" fill="#D2D9EA"/><rect x="18" y="26" width="28" height="30" rx="2" fill="#fff" stroke="#CDD4E4" stroke-width="1.5"/><rect x="18" y="34" width="28" height="12" fill="#2343D0"/><path d="M32 36.4c2.7 3.1 3.7 4.9 3.7 6.2a3.7 3.7 0 0 1-7.4 0c0-1.3 1-3.1 3.7-6.2z" fill="#fff"/></svg>`,
+  water:`<svg viewBox="0 0 64 64" aria-hidden="true">${SH}<rect x="27" y="5" width="10" height="7" rx="2" fill="#2343D0"/><path d="M27 12h10v4c0 2 6 4 6 9v28a4 4 0 0 1-4 4H25a4 4 0 0 1-4-4V25c0-5 6-7 6-9z" fill="#BFE0FF"/><rect x="21" y="32" width="22" height="12" fill="#fff"/><path d="M24.5 39c2.4-2 4.8-2 7.2 0s4.8 2 7.2 0" fill="none" stroke="#2343D0" stroke-width="2" stroke-linecap="round"/><rect x="25" y="19" width="3" height="10" rx="1.5" fill="#fff" opacity=".75"/></svg>`,
+  coffee:`<svg viewBox="0 0 64 64" aria-hidden="true">${SH}<path d="M27 12c-2-2.5 2-4 0-7M36 12c-2-2.5 2-4 0-7" fill="none" stroke="#AEB4C0" stroke-width="2.5" stroke-linecap="round"/><rect x="16" y="15" width="32" height="7" rx="3.5" fill="#3A2B24"/><path d="M18 22h28l-3.2 31a3 3 0 0 1-3 2.7H24.2a3 3 0 0 1-3-2.7z" fill="#fff" stroke="#E2DAD3" stroke-width="1.5"/><path d="M19.4 31h25.2l-1.3 12H20.7z" fill="#C8834A"/></svg>`,
+  chips:`<svg viewBox="0 0 64 64" aria-hidden="true">${SH}<path d="M17 13h30c-1.5 5-2 10-2 18s.5 13 2 18H17c1.5-5 2-10 2-18s-.5-13-2-18z" fill="#FFD43B"/><path d="M17 13l2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4z" fill="#F0B800"/><path d="M17 49l2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4 2.5 4 2.5-4z" fill="#F0B800"/><circle cx="32" cy="31" r="10" fill="#E03A2F"/><path d="M25.5 32.5c2-5 9.5-6.5 13-2.5-1.2 4.4-8.8 6.6-13 2.5z" fill="#FFE08A"/></svg>`,
+  ice:`<svg viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="59" rx="9" ry="2.5" fill="#000" opacity=".13"/><path d="M21 30h22L32 58z" fill="#E3A75B"/><path d="M25 36.5l10 9M28.5 32l10 8.5M36 31.5l-10.5 9.5M40 34l-12 11" stroke="#C4843B" stroke-width="1.4" stroke-linecap="round"/><circle cx="25" cy="27" r="8" fill="#FFF3D6"/><circle cx="39" cy="27" r="8" fill="#FF9DB4"/><circle cx="32" cy="18.5" r="9" fill="#8B5A3C"/><circle cx="34.5" cy="9" r="2.6" fill="#E03A2F"/></svg>`,
+};
+const WX = {
+  sun:`<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="#FFC21A"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8" stroke="#FFC21A" stroke-width="2" stroke-linecap="round"/></svg>`,
+  hot:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.6 4.2a2.4 2.4 0 0 1 4.8 0v9.1a4.4 4.4 0 1 1-4.8 0z" fill="#fff" stroke="#E03A2F" stroke-width="1.8"/><circle cx="12" cy="16.9" r="2.4" fill="#E03A2F"/><path d="M12 8.5v8" stroke="#E03A2F" stroke-width="2.2" stroke-linecap="round"/></svg>`,
+  rain:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 15.5a4 4 0 0 1 .4-8 5.5 5.5 0 0 1 10.6 1.4 3.3 3.3 0 0 1-.4 6.6z" fill="#9AA6B8"/><path d="M8.5 18.5l-1 2.5M12.5 18.5l-1 2.5M16.5 18.5l-1 2.5" stroke="#2D6BFF" stroke-width="2" stroke-linecap="round"/></svg>`,
+  cold:`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9M9.5 4.5L12 7l2.5-2.5M9.5 19.5L12 17l2.5 2.5" stroke="#4F8EF7" stroke-width="2" stroke-linecap="round" fill="none"/></svg>`,
+};
+const AUTO_ICON = {
+  autoOrder:`<svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="15" style="fill:var(--blue-soft)"/><rect x="9" y="19" width="22" height="16" rx="2" fill="#2343D0"/><path d="M31 23h8l6 7v5H31z" fill="#2343D0"/><rect x="33.5" y="25" width="5.5" height="4.5" rx="1" fill="#DCE9FB"/><circle cx="17" cy="37" r="4" fill="#15171C"/><circle cx="38" cy="37" r="4" fill="#15171C"/><circle cx="17" cy="37" r="1.5" fill="#fff"/><circle cx="38" cy="37" r="1.5" fill="#fff"/><path d="M13 24h10M13 29h7" stroke="#FFD43B" stroke-width="2.4" stroke-linecap="round"/></svg>`,
+  autoPrice:`<svg viewBox="0 0 56 56" aria-hidden="true"><rect width="56" height="56" rx="15" style="fill:var(--blue-soft)"/><path d="M12 29l13-13h13a2 2 0 0 1 2 2v13L27 44a2 2 0 0 1-2.8 0L12 31.8a2 2 0 0 1 0-2.8z" fill="#FFD43B"/><circle cx="34" cy="22" r="2.6" fill="#fff"/><path d="M21 33l7-7M23 26h5v5" stroke="#211A00" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="none"/><path d="M44 9l1.4 3.6L49 14l-3.6 1.4L44 19l-1.4-3.6L39 14l3.6-1.4z" fill="#2343D0"/></svg>`,
+};
+function miniShops(n){
+  const w = n===1 ? 46 : n===2 ? 31 : 21, gap = 3, x0 = (72 - (n*w + (n-1)*gap))/2;
+  let s = '';
+  for(let i=0;i<n;i++) s += `<g transform="translate(${x0+i*(w+gap)} 0)"><rect y="14" width="${w}" height="32" fill="#F4F5F8" stroke="#C9CED8"/><rect x="${w*.1}" y="17" width="${w*.8}" height="7" rx="1.5" fill="#2343D0"/><rect x="${w*.08}" y="28" width="${w*.3}" height="11" fill="#DCE9FB"/><rect x="${w*.62}" y="28" width="${w*.3}" height="11" fill="#DCE9FB"/><rect x="${w*.41}" y="30" width="${w*.18}" height="16" fill="#2A2F3C"/></g>`;
+  return `<svg viewBox="0 0 72 48" aria-hidden="true">${s}</svg>`;
+}
+const MINI_KIOSK = `<svg viewBox="0 0 72 48" aria-hidden="true"><rect x="22" y="16" width="28" height="30" rx="3" fill="#2343D0"/><rect x="19" y="8" width="34" height="8" rx="2" fill="#15171C"/><rect x="21" y="9.5" width="30" height="5" rx="1" fill="#fff"/><path d="M23 18h26v5H23z" fill="#FFD43B"/><path d="M23 18h4.3v5H23zm8.7 0H36v5h-4.3zm8.6 0h4.4v5h-4.4z" fill="#fff"/><rect x="26" y="25" width="20" height="11" rx="1" fill="#DCE9FB"/></svg>`;
+
+/* =========================================================
+   Seeded RNG (stored with the game) and state
+   ========================================================= */
+let G, M, U;
+function rnd(){
+  let t = (G.rng += 0x6D2B79F5) | 0;
+  t = Math.imul(t ^ t >>> 15, t | 1);
+  t ^= t + Math.imul(t ^ t >>> 7, t | 61);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296;
+}
+function gauss(){ let u=0, v=0; while(!u) u=rnd(); while(!v) v=rnd(); return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v); }
+function pickWeather(){ let r=rnd(), a=0; for(const k of WKEYS){ a+=WEATHER[k].p; if(r<a) return k; } return 'sun'; }
+
+function newGame(){
+  G = {
+    day:1, cash:3000, rep:1, stage:0, outlets:1, rng:(Math.random()*1e9)|0,
+    owned:{autoOrder:false, autoPrice:false}, use:{autoOrder:false, autoPrice:false},
+    inv:{}, price:{}, order:{}, last:{}, ledger:[], hist:[], over:false, won:false,
+  };
+  for(const p of PRODUCTS){ G.inv[p.id]=[]; G.price[p.id]=p.ref; G.order[p.id]=0; }
+  G.wf = pickWeather();
+}
+function readJSON(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
+function load(){
+  G = readJSON(GKEY); M = readJSON(MKEY); U = readJSON(UKEY);
+  if(!G || !G.inv) newGame();
+  if(!M || !M.params) M = INIT_MODEL();
+  if(!U) U = {hint:true, seenDay:0};
+}
+function save(){
+  try{ localStorage.setItem(GKEY, JSON.stringify(G)); localStorage.setItem(MKEY, JSON.stringify(M)); localStorage.setItem(UKEY, JSON.stringify(U)); }catch(e){}
+}
+
+/* =========================================================
+   Business rules
+   ========================================================= */
+const scale = () => G.stage===0 ? 1 : STAGES[1].scale * G.outlets;
+const capacity = () => G.stage===0 ? STAGES[0].cap : STAGES[1].cap * G.outlets;
+const dailyFixed = () => G.stage===0 ? STAGES[0].rent : (STAGES[1].rent + STAGES[1].staff) * G.outlets;
+const stock = id => G.inv[id].reduce((s,b)=>s+b.q, 0);
+const totalStock = () => PRODUCTS.reduce((s,p)=>s+stock(p.id), 0);
+const stageName = () => G.stage===0 ? 'Ларёк' : G.stage===1 ? 'Магазин «Продукты»' : `Сеть «Продукты», ${G.outlets} ${plural(G.outlets,'точка','точки','точек')}`;
+
+function trueDemand(p, price, weather){
+  const lam = p.base * p.w[weather] * Math.pow(price/p.ref, -p.el) * scale() * G.rep;
+  return Math.max(0, Math.round(lam * (1 + .15*gauss())));
+}
+function forecast(id, price, weather){
+  const m = M.params[id], p = PBY[id];
+  return m.L * m.w[weather] * Math.pow(price/p.ref, -m.e) * scale() * G.rep;
+}
+function recommendedOrder(id){
+  const f = forecast(id, G.price[id], G.wf);
+  return Math.max(0, Math.ceil(f * M.params[id].k - stock(id)));
+}
+function optimalPrice(id){
+  const p = PBY[id], e = M.params[id].e;
+  let price = e > 1.05 ? p.cost * e/(e-1) : p.ref*1.6;
+  price = Math.min(Math.max(price, Math.ceil(p.cost*1.15)), Math.round(p.ref*1.6));
+  return Math.round(price);
+}
+function addLedger(type, amount){ G.ledger.push({d:G.day, t:type, a:Math.round(amount)}); }
+function applyAutomation(){
+  if(G.use.autoPrice) for(const p of PRODUCTS) G.price[p.id] = optimalPrice(p.id);
+  if(G.use.autoOrder) for(const p of PRODUCTS) G.order[p.id] = recommendedOrder(p.id);
+}
+
+/* ---------- adaptation: online updates in log space ---------- */
+function adapt(results, weather){
+  if(!M.on) return {changes:[], err:null};
+  const changes = [], errs = [];
+  const wn = WEATHER[weather].name;
+  const note = (id, param, p, from, to, why) => {
+    if(Math.abs(to-from) / Math.max(Math.abs(from), .01) < .03) return;
+    const c = {d:G.day, id, param, p, from:+from.toFixed(2), to:+to.toFixed(2), why};
+    changes.push(c); M.log.push(c);
+  };
+  for(const r of results){
+    const p = PBY[r.id], m = M.params[r.id];
+    if(r.offered === 0) continue;                      // empty shelf: nothing to learn
+    const f = r.fc;
+    // Ran out: true demand is unknown but at least what was sold (+25% assumption).
+    const target = r.lost>0 ? Math.max(r.sold*1.25, f) : r.sold;
+    if(r.lost===0 && f>.5) errs.push(Math.abs(r.sold - f) / Math.max(f, 1));
+    const err = Math.max(-1, Math.min(1, Math.log(Math.max(target,.5) / Math.max(f,.5))));
+    const tag = r.lost>0
+      ? `${cap1(wn)}: товар закончился, продано ${r.sold} при прогнозе ${dec(f,1)}`
+      : `${cap1(wn)}: продано ${r.sold} при прогнозе ${dec(f,1)}`;
+    const L0 = m.L; m.L = Math.max(1, m.L * Math.exp(RATES.L*err));
+    note(r.id, 'Базовый спрос', 'L', L0, m.L, tag);
+    const w0 = m.w[weather]; m.w[weather] = Math.min(4, Math.max(.1, m.w[weather]*Math.exp(RATES.w*err)));
+    note(r.id, `Множитель «${wn}»`, 'w:'+weather, w0, m.w[weather], tag);
+    const lp = Math.log(r.price/p.ref);
+    if(Math.abs(lp) > .05){                            // price sensitivity learns only off the usual price
+      const e0 = m.e; m.e = Math.min(3, Math.max(.2, m.e - RATES.e*err*Math.sign(lp)));
+      note(r.id, 'Эластичность', 'e', e0, m.e, `Цена ${r.price} ₽ при обычной ${p.ref} ₽. ${tag}`);
+    }
+    const k0 = m.k;
+    if(r.lost>0) m.k = Math.min(1.8, m.k + RATES.k);
+    else if(r.spoiled > Math.max(2, .1*r.offered)) m.k = Math.max(1, m.k - RATES.k);
+    note(r.id, 'Запас прочности', 'k', k0, m.k, r.lost>0 ? `Не хватило ${r.lost} шт` : `Списано ${r.spoiled} шт`);
+  }
+  const mape = errs.length ? errs.reduce((a,b)=>a+b, 0)/errs.length*100 : null;
+  M.errHistory.push({d:G.day, v: mape===null ? null : +mape.toFixed(1)});
+  if(M.log.length > 400) M.log = M.log.slice(-400);
+  return {changes, err:mape};
+}
+
+/* ---------- one trading day ---------- */
+function simulateDay(){
+  if(G.over) return null;
+  applyAutomation();
+  let room = capacity() - totalStock(), purchase = 0, clipped = 0;
+  for(const p of PRODUCTS){
+    let q = Math.max(0, Math.floor(G.order[p.id]||0));
+    if(q > room){ clipped += q-room; q = room; }
+    const can = Math.max(0, Math.floor((G.cash - purchase) / p.cost));
+    if(q > can){ clipped += q-can; q = can; }
+    room -= q; purchase += q*p.cost;
+    if(q>0) G.inv[p.id].push({q, exp: p.life ? G.day + p.life - 1 : NEVER});
+  }
+  if(purchase){ G.cash -= purchase; addLedger('Закупка товара', -purchase); }
+
+  const weather = rnd() < .8 ? G.wf : pickWeather();   // forecast comes true 4 days out of 5
+  const results = [];
+  let revenue = 0, writeoff = 0;
+  for(const p of PRODUCTS){
+    const price = G.price[p.id], offered = stock(p.id);
+    const fc = forecast(p.id, price, weather);
+    const demand = trueDemand(p, price, weather);
+    let need = Math.min(demand, offered); const sold = need;
+    G.inv[p.id].sort((a,b)=>a.exp-b.exp);              // sell the oldest first
+    for(const b of G.inv[p.id]){ const t = Math.min(b.q, need); b.q -= t; need -= t; }
+    const lost = Math.max(0, demand - sold);
+    let spoiled = 0;
+    for(const b of G.inv[p.id]) if(b.exp <= G.day){ spoiled += b.q; b.q = 0; }
+    G.inv[p.id] = G.inv[p.id].filter(b=>b.q>0);
+    revenue += sold*price; writeoff += spoiled*p.cost;
+    results.push({id:p.id, price, offered, sold, lost, spoiled, fc, demand});
+    G.last[p.id] = {sold, lost, spoiled};
+  }
+  if(revenue) addLedger(`Выручка, ${WEATHER[weather].name}`, revenue);
+  const fixed = dailyFixed();
+  G.cash -= fixed; addLedger(G.stage===0 ? 'Аренда ларька' : `Аренда и персонал, ${G.outlets} ${plural(G.outlets,'точка','точки','точек')}`, -fixed);
+  G.cash += revenue;
+
+  const lostTotal = results.reduce((s,r)=>s+r.lost, 0), demTotal = results.reduce((s,r)=>s+r.demand, 0) || 1;
+  const rep0 = G.rep;
+  const repTarget = Math.min(1.2, Math.max(.6, 1.15 - 1.2*lostTotal/demTotal));
+  G.rep = G.rep + .15*(repTarget - G.rep);              // reputation drifts toward today's availability
+
+  const cogs = results.reduce((s,r)=>s+r.sold*PBY[r.id].cost, 0);
+  const profit = revenue - cogs - writeoff - fixed;
+  const ad = adapt(results, weather);
+  G.hist.push({d:G.day, rev:Math.round(revenue), profit:Math.round(profit), cash:Math.round(G.cash), w:weather});
+  const shop = stageName();
+  const dayDone = G.day;
+  G.day++; G.wf = pickWeather();
+  for(const p of PRODUCTS) G.order[p.id] = 0;
+  if(G.cash < 0) G.over = true;
+  if(!G.won && G.stage>=2 && G.outlets>=3) G.won = true;
+  save();
+  return {dayDone, weather, results, revenue, cogs, writeoff, fixed, profit, purchase, clipped, rep0, ad, shop};
+}
+
+function buy(kind){
+  if(kind==='shop'){
+    if(G.stage!==0 || G.cash<SHOP_PRICE) return;
+    G.cash -= SHOP_PRICE; G.stage = 1; addLedger('Переезд в магазин', -SHOP_PRICE);
+    toast('Вы переехали в магазин: больше места и покупателей, выше расходы.');
+  } else if(kind==='outlet'){
+    const c = outletPrice(); if(G.stage<1 || G.cash<c) return;
+    G.cash -= c; G.stage = 2; G.outlets++; addLedger(`Открытие точки №${G.outlets}`, -c);
+    toast(`Точка №${G.outlets} открыта. Спрос и расходы выросли.`);
+  } else {
+    const u = UPGRADES[kind]; if(!u || G.owned[kind] || G.cash<u.price) return;
+    G.cash -= u.price; G.owned[kind] = true; G.use[kind] = true; addLedger(`Покупка: ${u.name.toLowerCase()}`, -u.price);
+    toast(`${u.name} куплен и включён. Срабатывает каждое утро перед открытием.`);
+  }
+  if(!G.won && G.stage>=2 && G.outlets>=3){ G.won = true; setTimeout(()=>toast('Цель достигнута: у вас сеть из трёх точек.'), 1800); }
+  save(); renderAll();
+}
+
+/* =========================================================
+   Formatting helpers
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const NB = ' ';
+const fmt = n => Math.round(n).toLocaleString('ru-RU');
+const money = n => (n<0?'−':'') + fmt(Math.abs(n)) + NB + '₽';
+const signed = n => (n>0?'+':n<0?'−':'') + fmt(Math.abs(n)) + NB + '₽';
+const dec = (v, d=2) => (+v).toLocaleString('ru-RU', {minimumFractionDigits:d, maximumFractionDigits:d});
+const cap1 = s => s.charAt(0).toUpperCase() + s.slice(1);
+const esc = s => String(s).replace(/[&<>"']/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const noEmoji = s => String(s).replace(/[\p{Extended_Pictographic}️]/gu, '').replace(/\s{2,}/g, ' ').trim();
+function plural(n, a, b, c){ const m10 = n%10, m100 = n%100; return (m10===1 && m100!==11) ? a : (m10>=2 && m10<=4 && (m100<10 || m100>=20)) ? b : c; }
+const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t==='dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+function toast(t){ const el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.h); toast.h = setTimeout(()=>el.classList.remove('show'), 3400); }
+
+/* =========================================================
+   The street scene: reflects format, weather, stock, queue
+   ========================================================= */
+const hr = i => { const x = Math.sin(i*127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+const SKY = {
+  day:{
+    sun: {a:'#4FB0FF', b:'#CFEBFF', far:'#A9C4EE', near:'#93B1E3', win:'#C3D6F5', ink:'#0E1D47', sub:'#1F3466', walk:'#D7DAE2', tile:'#C3C8D2', tree:'#4E9A50', tree2:'#3F8743'},
+    hot: {a:'#FF9A52', b:'#FFE3A3', far:'#F1BD8A', near:'#E5A570', win:'#F7D2AC', ink:'#3B1500', sub:'#5E2B0B', walk:'#E2D5C4', tile:'#CDBEAA', tree:'#6E9B45', tree2:'#5C8838'},
+    rain:{a:'#66758C', b:'#B6C0CE', far:'#8E9AAE', near:'#7C899E', win:'#A3AEC0', ink:'#0F1626', sub:'#1E2A40', walk:'#AAB2BF', tile:'#9AA2B0', tree:'#3F7A47', tree2:'#336A3C'},
+    cold:{a:'#9CC6F0', b:'#F0F7FF', far:'#C1D5EE', near:'#AFC6E6', win:'#D4E3F5', ink:'#10264A', sub:'#284068', walk:'#EEF2F8', tile:'#D7DEEA', tree:'#7FA58A', tree2:'#6E957A'},
+  },
+  night:{
+    sun: {a:'#070D24', b:'#1F2F63', far:'#18224A', near:'#121A3B', win:'#2A3566', ink:'#F3F5FF', sub:'#C7CEF0', walk:'#2A3048', tile:'#353C58', tree:'#1E3A32', tree2:'#183028'},
+    hot: {a:'#140B26', b:'#4A2A55', far:'#2A1D45', near:'#20163A', win:'#3A2B5C', ink:'#FFF3EA', sub:'#E9CBD6', walk:'#2E2A44', tile:'#3B3654', tree:'#24392D', tree2:'#1D3025'},
+    rain:{a:'#0B1020', b:'#28324A', far:'#1B2236', near:'#151B2D', win:'#262F48', ink:'#EEF1F8', sub:'#B9C1D4', walk:'#262C3E', tile:'#31384D', tree:'#1B3329', tree2:'#162A22'},
+    cold:{a:'#0A1430', b:'#2A3D70', far:'#1C2A52', near:'#152043', win:'#2B3A6A', ink:'#F2F6FF', sub:'#C6D3F0', walk:'#3A4462', tile:'#46507A', tree:'#2B4440', tree2:'#223835'},
+  },
+};
+const COATS = ['#2343D0','#E03A2F','#FFD43B','#2AA198','#F08C3A','#6B7280','#15171C','#3E7BFA'];
+const SKIN  = ['#F3CBA5','#E2AE85','#C68B5E','#9A643F','#6E4529'];
+const HAIR  = ['#2B1D16','#5A3A24','#A0703F','#1E1E22','#C9A26B'];
+const PANTS = ['#2A2F3C','#3C4A6B','#5B4636','#1F2533'];
+const pick = (arr, k) => arr[Math.floor(hr(k)*arr.length) % arr.length];
+const f1 = v => (+v).toFixed(1);
+
+function cloud(x, y, s, fill, op){
+  return `<g transform="translate(${f1(x)} ${y}) scale(${s})" fill="${fill}" opacity="${op}"><ellipse cx="0" cy="0" rx="40" ry="15"/><circle cx="-15" cy="-8" r="16"/><circle cx="10" cy="-15" r="20"/><circle cx="29" cy="-4" r="13"/></g>`;
+}
+function awning(x0, x1, y, h, cols){
+  const n = Math.max(4, Math.round((x1-x0)/16)), sw = (x1-x0)/n;
+  let s = '';
+  for(let i=0;i<n;i++){ const x = x0 + i*sw, c = cols[i%2]; s += `<rect x="${f1(x)}" y="${y}" width="${f1(sw+.4)}" height="${h}" fill="${c}"/><circle cx="${f1(x+sw/2)}" cy="${y+h}" r="${f1(sw/2)}" fill="${c}"/>`; }
+  return s;
+}
+function shelfItems(x0, x1, y, fill, mix){
+  // mix: product tones weighted by what is actually in stock
+  const slots = Math.round((x1-x0)/10), n = Math.round(slots*Math.pow(fill, .6));
+  let s = '';
+  for(let i=0;i<n;i++){
+    const tone = mix.length ? mix[((i*7 + Math.abs(Math.floor(y))) % mix.length + mix.length) % mix.length] : '#C9CED8';
+    const h = 8 + hr(i*3 + y)*6, x = x0 + 3 + i*((x1-x0-6)/slots);
+    s += `<rect x="${f1(x)}" y="${f1(y-h)}" width="7" height="${f1(h)}" rx="1.5" fill="${tone}" stroke="rgba(0,0,0,.12)" stroke-width=".6"/>`;
+  }
+  return s;
+}
+function shutter(x, y, w, h){
+  let s = `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#8C919D"/>`;
+  for(let yy=y+5; yy<y+h; yy+=6) s += `<path d="M${x} ${yy}h${w}" stroke="#6E7380" stroke-width="1.2"/>`;
+  return s;
+}
+function kioskSVG(night, wx, fill, mix){
+  const glass = night ? '#FFDB8A' : '#DCE9FB', rail = night ? '#C99A45' : '#9DB0D6';
+  let s = `<rect x="-102" y="-3" width="204" height="6" rx="3" fill="#000" opacity=".14"/>`;
+  s += `<rect x="-95" y="-114" width="190" height="114" rx="8" fill="#2343D0"/><rect x="-95" y="-24" width="190" height="24" fill="#1B35AE"/>`;
+  s += `<rect x="-104" y="-140" width="208" height="30" rx="7" fill="#15171C"/><rect x="-96" y="-136" width="192" height="22" rx="4" fill="#fff"/>`;
+  s += `<text x="0" y="-119.5" text-anchor="middle" font-family="Unbounded,'Arial Black',sans-serif" font-weight="800" font-size="15" letter-spacing="3" fill="#2343D0">ЛАРЁК</text>`;
+  s += `<rect x="-80" y="-90" width="160" height="58" rx="3" fill="${glass}"/>`;
+  if(!G.over){
+    s += shelfItems(-76, 76, -68, fill, mix) + shelfItems(-76, 76, -47, fill, mix);
+    s += `<rect x="-78" y="-68" width="156" height="2.5" fill="${rail}"/><rect x="-78" y="-47" width="156" height="2.5" fill="${rail}"/>`;
+    s += `<circle cx="50" cy="-58" r="8" fill="#E9B98F"/><path d="M42 -59a8 8 0 0 1 16 0c-4-3-12-3-16 0z" fill="#3A2B24"/><rect x="40" y="-50" width="20" height="18" rx="8" fill="#FFD43B"/>`;
+  } else s += shutter(-80, -90, 160, 58) + `<rect x="-40" y="-72" width="80" height="20" rx="3" fill="#E03A2F"/><text x="0" y="-58" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="10" letter-spacing="1.5" fill="#fff">ЗАКРЫТО</text>`;
+  s += `<rect x="-88" y="-34" width="176" height="7" rx="2" fill="#15171C"/>`;
+  s += awning(-90, 90, -110, 16, ['#FFD43B','#FFFFFF']);
+  if(wx==='cold') s += `<rect x="-107" y="-146" width="214" height="9" rx="4.5" fill="#fff"/>`;
+  return s;
+}
+function shopSVG(n, night, wx, fill, mix, main){
+  const fac = night ? '#262C48' : '#F4F5F8', corn = night ? '#363E62' : '#D3D7E0', glass = night ? '#FFDB8A' : '#DCE9FB', base = night ? '#1E2340' : '#C9CED8', rail = night ? '#C99A45' : '#9DB0D6';
+  let s = `<rect x="-188" y="-3" width="376" height="6" rx="3" fill="#000" opacity=".14"/>`;
+  s += `<rect x="-180" y="-178" width="360" height="178" fill="${fac}"/><rect x="-188" y="-186" width="376" height="12" rx="3" fill="${corn}"/>`;
+  s += `<rect x="-150" y="-168" width="300" height="36" rx="6" fill="#2343D0"/>`;
+  s += `<text x="${n ? -14 : 0}" y="-143" text-anchor="middle" font-family="Unbounded,'Arial Black',sans-serif" font-weight="800" font-size="19" letter-spacing="4" fill="#fff">ПРОДУКТЫ</text>`;
+  if(n) s += `<rect x="96" y="-163" width="46" height="26" rx="5" fill="#FFD43B"/><text x="119" y="-144.5" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="13" fill="#15171C">№${n}</text>`;
+  for(const x of [-164, 48]){
+    s += `<rect x="${x}" y="-104" width="116" height="72" rx="3" fill="${glass}"/>`;
+    if(!G.over) s += shelfItems(x+4, x+112, -80, fill, mix) + shelfItems(x+4, x+112, -55, fill, mix) + `<rect x="${x+2}" y="-80" width="112" height="2.5" fill="${rail}"/><rect x="${x+2}" y="-55" width="112" height="2.5" fill="${rail}"/>`;
+    else s += shutter(x, -104, 116, 72);
+  }
+  s += `<rect x="-32" y="-110" width="64" height="110" rx="3" fill="#2A2F3C"/><rect x="-25" y="-102" width="50" height="62" rx="2" fill="${glass}" opacity=".85"/><rect x="15" y="-58" width="4" height="14" rx="2" fill="#E8EAF0"/>`;
+  if(G.over) s += `<rect x="-30" y="-84" width="60" height="18" rx="3" fill="#E03A2F"/><text x="0" y="-71.5" text-anchor="middle" font-family="Unbounded,sans-serif" font-weight="800" font-size="8.5" letter-spacing="1" fill="#fff">ЗАКРЫТО</text>`;
+  s += awning(-168, -44, -126, 14, ['#2343D0','#FFFFFF']) + awning(44, 168, -126, 14, ['#2343D0','#FFFFFF']);
+  s += `<rect x="-38" y="-118" width="76" height="8" rx="2" fill="#15171C"/><rect x="-180" y="-8" width="360" height="8" fill="${base}"/>`;
+  if(main && !G.over) s += `<path d="M122 0l9-36h22l9 36z" fill="#15171C"/><rect x="128" y="-30" width="28" height="18" rx="2" fill="#fff"/><path d="M132 -24h20M132 -18h14" stroke="#2343D0" stroke-width="2.4" stroke-linecap="round"/>`;
+  if(wx==='cold') s += `<rect x="-191" y="-193" width="382" height="9" rx="4.5" fill="#fff"/>`;
+  return s;
+}
+function personSVG(x, y, k, wx, doorX){
+  const coat = pick(COATS, k), skin = pick(SKIN, k+11), hair = pick(HAIR, k+23), pants = pick(PANTS, k+37), extra = pick(COATS, k+51);
+  const sc = (0.86 + Math.max(0, y-272)/26*0.18).toFixed(3);
+  let b = `<ellipse cx="0" cy="0" rx="10" ry="2.6" fill="#000" opacity=".18"/>`;
+  b += `<rect x="-6" y="-17" width="5" height="17" rx="2" fill="${pants}"/><rect x="1" y="-17" width="5" height="17" rx="2" fill="${pants}"/>`;
+  b += `<rect x="-9" y="-38" width="18" height="24" rx="8" fill="${coat}"/><circle cx="0" cy="-45" r="7.5" fill="${skin}"/>`;
+  if(wx==='cold') b += `<path d="M-7.8 -45.5a7.8 8 0 0 1 15.6 0z" fill="${extra}"/><circle cx="0" cy="-54" r="2.3" fill="#fff"/><rect x="-8" y="-39.5" width="16" height="4.5" rx="2.2" fill="#E03A2F"/>`;
+  else if(wx==='hot') b += `<path d="M-7.6 -46.5a7.6 6.4 0 0 1 15.2 0z" fill="${extra}"/><rect x="2" y="-48" width="10" height="2.8" rx="1.4" fill="${extra}"/>`;
+  else b += `<path d="M-7.5 -45.8a7.5 7.5 0 0 1 15 0c-3.5-2.4-11.5-2.4-15 0z" fill="${hair}"/>`;
+  if(wx==='rain') b += `<path d="M0 -58v22" stroke="#2A2F3C" stroke-width="1.6"/><path d="M-18 -56a18 12 0 0 1 36 0q-4.5-3-9 0q-4.5-3-9 0q-4.5-3-9 0q-4.5-3-9 0z" fill="${extra}"/>`;
+  const flip = x > doorX ? ' transform="scale(-1 1)"' : '';
+  return `<g class="pp" data-tx="${f1(doorX)}" style="transform:translate(${f1(x)}px,${f1(y)}px) scale(${sc})"><g class="pw"><g${flip}>${b}</g></g></g>`;
+}
+function treeSVG(x, GY, P, wx, k){
+  const r = 20 + hr(k)*9;
+  let s = `<rect x="${f1(x-3)}" y="${GY-34}" width="6" height="36" rx="2" fill="#6B4A35"/>`;
+  s += `<circle cx="${f1(x-r*.55)}" cy="${f1(GY-40-r*.4)}" r="${f1(r*.8)}" fill="${P.tree2}"/><circle cx="${f1(x+r*.5)}" cy="${f1(GY-42-r*.35)}" r="${f1(r*.75)}" fill="${P.tree2}"/><circle cx="${f1(x)}" cy="${f1(GY-46-r*.7)}" r="${f1(r)}" fill="${P.tree}"/>`;
+  if(wx==='cold') s += `<path d="M${f1(x-r*.85)} ${f1(GY-46-r*1.1)}a${f1(r*.85)} ${f1(r*.55)} 0 0 1 ${f1(r*1.7)} 0z" fill="#fff" opacity=".92"/>`;
+  return s;
+}
+function lampSVG(x, GY, night){
+  let s = '';
+  if(night) s += `<circle cx="${f1(x+20)}" cy="${GY-118}" r="74" fill="url(#glowG)"/><path d="M${f1(x+12)} ${GY-114}L${f1(x-26)} ${GY+38}H${f1(x+66)}L${f1(x+28)} ${GY-114}z" fill="#FFE7A0" opacity=".1"/>`;
+  s += `<rect x="${f1(x-2.5)}" y="${GY-122}" width="5" height="122" fill="#2B3040"/><path d="M${f1(x)} ${GY-122}q0-10 12-10h6" stroke="#2B3040" stroke-width="4" fill="none"/><rect x="${f1(x+12)}" y="${GY-128}" width="17" height="7" rx="3" fill="#2B3040"/><rect x="${f1(x+14)}" y="${GY-121}" width="13" height="4" rx="2" fill="${night ? '#FFE7A0' : '#D9DEE8'}"/>`;
+  return s;
+}
+
+function drawScene(){
+  const el = $('scene'), svg = $('sceneSvg'), capEl = $('cap');
+  const cw = el.clientWidth, ch = el.clientHeight;
+  if(!cw || !ch) return;
+  const H = 360, W = Math.round(H*cw/ch), GY = 262;
+  const night = isDark(), wx = G.wf, P = SKY[night ? 'night' : 'day'][wx];
+  el.style.setProperty('--sky-ink', P.ink); el.style.setProperty('--sky-sub', P.sub); el.style.setProperty('--sky-halo', P.b); el.style.background = P.b;
+
+  // keep the buildings clear of the caption
+  const capR = (capEl.offsetLeft + capEl.offsetWidth) * W/cw + 18;
+  const capB = (capEl.offsetTop + capEl.offsetHeight) * H/ch + 10;
+  const place = (half, height, sMax) => {
+    let s = sMax, cx = Math.max(W/2, capR + half*s);
+    if(cx + half*s <= W - 10) return {cx, s};
+    s = Math.min(sMax, (GY - capB)/height, (W*.94)/(2*half));
+    return {cx:W/2, s};
+  };
+  const items = [];
+  if(G.stage===0){ const p = place(106, 146, 1); items.push({kind:'kiosk', cx:p.cx, s:p.s, half:106}); }
+  else {
+    const n = G.stage===1 ? 1 : G.outlets, unit = 196;
+    const p = place(n*unit, 194, n===1 ? 1 : .85);
+    const s = Math.max(.36, p.s), x0 = p.cx - (n-1)*unit*s;
+    for(let i=0;i<n;i++) items.push({kind:'shop', cx:x0 + i*2*unit*s, s, half:unit, n: G.stage===2 ? i+1 : 0, main:i===0});
+  }
+  const left = items[0].cx - items[0].half*items[0].s, right = items[items.length-1].cx + items[items.length-1].half*items[items.length-1].s;
+  const top = GY - (G.stage===0 ? 146 : 194)*items[0].s;
+  const doors = items.map(it => it.cx);
+
+  let s = `<defs><linearGradient id="skyG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${P.a}"/><stop offset="1" stop-color="${P.b}"/></linearGradient><radialGradient id="glowG"><stop offset="0" stop-color="#FFE7A0" stop-opacity=".5"/><stop offset="1" stop-color="#FFE7A0" stop-opacity="0"/></radialGradient><radialGradient id="sunG"><stop offset="0" stop-color="#FFF6C9" stop-opacity=".95"/><stop offset=".45" stop-color="#FFF6C9" stop-opacity=".45"/><stop offset="1" stop-color="#FFF6C9" stop-opacity="0"/></radialGradient><mask id="moonM"><rect x="-40" y="-40" width="80" height="80" fill="#fff"/><circle cx="9" cy="-6" r="17" fill="#000"/></mask></defs>`;
+  s += `<rect width="${W}" height="${H}" fill="url(#skyG)"/>`;
+
+  // sky: sun, moon, stars, clouds
+  const narrow = W < 700, sx = W - (narrow ? 58 : 82), sy = narrow ? 56 : 72, sr = narrow ? .78 : 1;
+  if(night){
+    if(wx!=='rain'){
+      for(let i=0;i<46;i++) s += `<circle cx="${f1(hr(i+500)*W)}" cy="${f1(hr(i+900)*160)}" r="${(0.6+hr(i+1300)*1.1).toFixed(2)}" fill="#fff" opacity="${(0.3+hr(i+1700)*0.55).toFixed(2)}"/>`;
+      s += `<g transform="translate(${sx} ${sy}) scale(${sr})"><circle r="20" fill="#F5F1D8" mask="url(#moonM)"/></g>`;
+    }
+  } else if(wx==='sun') s += `<circle cx="${sx}" cy="${sy}" r="${62*sr}" fill="url(#sunG)"/><circle cx="${sx}" cy="${sy}" r="${27*sr}" fill="#FFD43B"/>`;
+  else if(wx==='hot') s += `<circle cx="${sx}" cy="${sy}" r="${96*sr}" fill="url(#sunG)"/><circle cx="${sx}" cy="${sy}" r="${52*sr}" fill="#FFE07A" opacity=".55"/><circle cx="${sx}" cy="${sy}" r="${35*sr}" fill="#FFC21A"/>`;
+  else if(wx==='cold') s += `<circle cx="${sx}" cy="${sy}" r="${40*sr}" fill="url(#sunG)"/><circle cx="${sx}" cy="${sy}" r="${21*sr}" fill="#FFF8DE"/>`;
+  const cc = night ? (wx==='rain' ? '#2A3247' : '#2A3462') : (wx==='rain' ? '#8E99AB' : '#FFFFFF');
+  const clouds = wx==='rain' ? [[.1,54,1.6],[.34,38,1.9],[.58,62,1.7],[.82,44,2],[.47,100,1.2],[.95,96,1.3]] : wx==='hot' ? [] : wx==='cold' ? [[.5,74,1.1],[.74,118,.8]] : [[.52,62,1],[.7,124,.75]];
+  for(const [fx,y,sc] of clouds) s += cloud(fx*W, y, sc, cc, wx==='rain' ? 1 : night ? .55 : .9);
+
+  // skyline: far silhouettes, then nearer blocks with windows
+  let x = -10, i = 0;
+  while(x < W+10){ const bw = 70 + hr(i)*80, bh = 58 + hr(i+50)*56; s += `<rect x="${f1(x)}" y="${f1(GY-bh)}" width="${f1(bw)}" height="${f1(bh)}" fill="${P.far}"/>`; x += bw + 2; i++; }
+  x = -30; i = 200;
+  while(x < W+10){
+    const bw = 56 + hr(i)*60, bh = 38 + hr(i+50)*48, y = GY - bh;
+    s += `<rect x="${f1(x)}" y="${f1(y)}" width="${f1(bw)}" height="${f1(bh)}" fill="${P.near}"/>`;
+    for(let wy=y+10; wy<GY-14; wy+=16) for(let wxp=x+8; wxp<x+bw-12; wxp+=14){
+      const lit = night && hr(wxp*.37 + wy*1.7) > .6;
+      s += `<rect x="${f1(wxp)}" y="${f1(wy)}" width="7" height="8" fill="${lit ? '#FFD978' : P.win}" opacity="${lit ? .95 : .55}"/>`;
+    }
+    x += bw + 26 + hr(i+90)*40; i++;
+  }
+
+  // trees and the lamp around the buildings
+  const lampX = right + 30 < W - 24 ? right + 30 : left - 46 > 24 ? left - 46 : null;
+  for(const [tx,k] of [[left-62,1],[left-236,2],[left-410,3],[right+108,4],[right+282,5],[right+456,6]]){
+    if(tx > -30 && tx < W+30 && (lampX===null || Math.abs(tx-lampX) > 40)) s += treeSVG(tx, GY, P, wx, k);
+  }
+
+  // ground
+  s += `<rect x="0" y="${GY}" width="${W}" height="40" fill="${P.walk}"/><g stroke="${P.tile}" stroke-width="1">`;
+  for(let tx=24; tx<W; tx+=46) s += `<path d="M${tx} ${GY}l-8 40"/>`;
+  s += `<path d="M0 ${GY+20}H${W}"/></g>`;
+  s += `<rect x="0" y="${GY+40}" width="${W}" height="7" fill="${night ? '#1D2234' : '#BCC2CD'}"/><rect x="0" y="${GY+47}" width="${W}" height="${H-GY-47}" fill="${night ? '#151826' : '#3A3F4B'}"/>`;
+  s += `<path d="M0 ${GY+74}H${W}" stroke="#F4F5F7" stroke-width="3" stroke-dasharray="30 26" opacity="${night ? .35 : .6}"/>`;
+  if(wx==='rain') for(let k=0;k<7;k++) s += `<ellipse cx="${f1(hr(k+60)*W)}" cy="${f1(GY+10+hr(k+70)*24)}" rx="${f1(16+hr(k+80)*18)}" ry="3" fill="${night ? '#3A4566' : '#C8D1DE'}" opacity=".75"/>`;
+  if(wx==='cold') s += `<path d="M0 ${GY+40}q${f1(W/8)} -9 ${f1(W/4)} 0t${f1(W/4)} 0t${f1(W/4)} 0t${f1(W/4)} 0z" fill="#fff" opacity=".9"/>`;
+
+  if(lampX!==null) s += lampSVG(lampX, GY, night);
+
+  // buildings and customers live in their own groups: they change while the player sets prices and orders
+  SCN = {items, GY, W, night, wx, doors};
+  s += `<g id="scB">${liveBuildings()}</g>`;
+  if(G.won && !G.over){
+    const y0 = top - 10, n = Math.max(8, Math.round((right-left)/24));
+    s += `<path d="M${f1(left)} ${f1(y0)}Q${f1((left+right)/2)} ${f1(y0+22)} ${f1(right)} ${f1(y0)}" stroke="#15171C" stroke-width="1.4" fill="none"/>`;
+    for(let k=1;k<n;k++){ const t = k/n, bx = left + (right-left)*t, by = y0 + 2*t*(1-t)*22; s += `<path d="M${f1(bx-6)} ${f1(by)}h12l-6 12z" fill="${k%2 ? '#FFD43B' : '#E03A2F'}"/>`; }
+  }
+
+  const live = livePeople();
+  s += `<g id="scP">${live.svg}</g>`;
+
+  // weather in motion: rain or snow (off when reduced motion is set)
+  if(wx==='rain'){
+    s += `<g class="fx-rain" stroke="${night ? 'rgba(170,190,230,.55)' : 'rgba(235,242,255,.75)'}" stroke-width="1.6" stroke-linecap="round">`;
+    for(let r=-2, row=0; r*36 < H; r++, row++) for(let gx=-40; gx<W+200; gx+=22) s += `<path d="M${f1(gx - 12*row)} ${r*36}l-6 14"/>`;
+    s += `</g>`;
+  } else if(wx==='cold'){
+    s += `<g class="fx-snow" fill="#fff" opacity=".9">`;
+    for(let r=-2, row=0; r*48 < H; r++, row++) for(let gx=-60; gx<W+60; gx+=34) s += `<circle cx="${f1(gx + 10*row + hr(gx)*16)}" cy="${f1(r*48 + hr(gx*3)*20)}" r="${(1.4+hr(gx*7)*1.6).toFixed(2)}"/>`;
+    s += `</g>`;
+  }
+
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.innerHTML = `<title id="sceneDesc">${esc(stageName())}. Синоптики обещают ${WEATHER[wx].acc}. Покупателей у входа: ${live.n}.</title>` + s;
+}
+let SCN = null;
+function planned(id){ return Math.max(0, G.order[id] || 0); }
+function liveBuildings(){
+  // shelves show what will be on sale today: stock plus today's order, as far as the warehouse allows
+  const room = Math.max(0, capacity() - totalStock());
+  const units = PRODUCTS.reduce((a,p)=>a + planned(p.id), 0);
+  const fill = Math.min(1, (totalStock() + Math.min(units, room)) / capacity());
+  const mix = [];
+  for(const p of PRODUCTS){ const c = Math.round((stock(p.id) + planned(p.id))/4); for(let i=0;i<Math.min(c,12);i++) mix.push(p.tone); }
+  return SCN.items.map(it=>`<g transform="translate(${f1(it.cx)} ${SCN.GY}) scale(${it.s.toFixed(3)})">${it.kind==='kiosk' ? kioskSVG(SCN.night, SCN.wx, fill, mix) : shopSVG(it.n, SCN.night, SCN.wx, fill, mix, it.main)}</g>`).join('');
+}
+function livePeople(){
+  // as many customers as the forecast promises (price changes move it), dressed for the weather
+  const totalF = PRODUCTS.reduce((a,p)=>a + forecast(p.id, G.price[p.id], G.wf), 0);
+  const n = G.over ? 0 : Math.max(2, Math.min(14, Math.round(totalF / (G.stage===0 ? 12 : 18))));
+  const ppl = [];
+  for(let k=0;k<n;k++){
+    const px = 16 + hr(G.day*31 + k*7.3)*(SCN.W-32), py = 272 + hr(G.day*17 + k*3.1)*26;
+    const door = SCN.doors.reduce((a,d)=>Math.abs(d-px) < Math.abs(a-px) ? d : a, SCN.doors[0]);
+    ppl.push({px, py, door, k:G.day*13 + k});
+  }
+  ppl.sort((a,b)=>a.py-b.py);
+  return {n, svg: ppl.map(p=>personSVG(p.px, p.py, p.k, SCN.wx, p.door)).join('')};
+}
+function updateScene(){
+  const b = $('scB'), pp = $('scP');
+  if(!SCN || !b || !pp) return drawScene();
+  b.innerHTML = liveBuildings();
+  pp.innerHTML = livePeople().svg;
+}
+function sceneTrade(){
+  return new Promise(res=>{
+    const pp = [...$('sceneSvg').querySelectorAll('.pp')];
+    if(reduced() || !pp.length) return res();
+    $('scene').classList.add('trading');
+    pp.forEach((g,i)=>{
+      g.style.transition = `transform 850ms cubic-bezier(.45,0,.55,1) ${i*45}ms, opacity 260ms ease ${640+i*45}ms`;
+      g.style.transform = `translate(${g.dataset.tx}px,266px) scale(.9)`;
+      g.style.opacity = '0';
+    });
+    setTimeout(()=>{ $('scene').classList.remove('trading'); res(); }, 920 + pp.length*45);
+  });
+}
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+function renderTop(){
+  $('kDay').textContent = G.day;
+  $('kCash').textContent = money(G.cash);
+  $('kCashBox').classList.toggle('neg', G.cash < 0);
+  const rep = Math.round(G.rep*100);
+  $('kRep').textContent = rep + '%';
+  $('kRepBar').style.width = Math.max(0, Math.min(100, (G.rep-.6)/(1.2-.6)*100)) + '%';
+}
+function renderCaption(){
+  const fcTotal = Math.round(PRODUCTS.reduce((a,p)=>a + forecast(p.id, G.price[p.id], G.wf), 0));
+  if(G.over){
+    $('dayTitle').textContent = 'Магазин закрыт';
+    $('wxLine').textContent = 'Касса ушла в минус.';
+    $('wxSub').textContent = 'Начните заново кнопкой внизу страницы. Выученные параметры можно оставить.';
+    return;
+  }
+  $('dayTitle').textContent = `День ${G.day}`;
+  $('wxLine').innerHTML = `${WX[G.wf]}<span>Синоптики обещают ${WEATHER[G.wf].acc}</span>`;
+  $('wxSub').textContent = G.won ? `Цель достигнута: сеть из ${G.outlets} точек. Ждём около ${fmt(fcTotal)} покупок.` : `Сбывается в 4 днях из 5. Ждём около ${fmt(fcTotal)} покупок.`;
+}
+
+function lastHTML(l){
+  if(!l) return `<p class="p-last">Ещё не продавался</p>`;
+  const dem = Math.max(1, l.sold + l.lost);
+  const parts = [`вчера продано ${l.sold}`];
+  if(l.lost) parts.push(`не хватило ${l.lost}`);
+  if(l.spoiled) parts.push(`списано ${l.spoiled}`);
+  return `<div class="p-last"><span class="lb" aria-hidden="true"><span class="s" style="width:${l.sold/dem*100}%"></span><span class="l" style="width:${l.lost/dem*100}%"></span></span>${cap1(parts.join(', '))}</div>`;
+}
+function rowHTML(p){
+  const id = p.id, m = M.params[id], st = stock(id), price = G.price[id], order = G.order[id] || 0;
+  const f = forecast(id, price, G.wf), rec = recommendedOrder(id);
+  const burn = G.inv[id].filter(b=>b.exp===G.day).reduce((a,b)=>a+b.q, 0);
+  const aP = G.use.autoPrice, aO = G.use.autoOrder, margin = price - p.cost;
+  const extra = scale()*G.rep;
+  return `<article class="prod" id="row-${id}" data-id="${id}">
+    <div class="p-ill">${ICON[id]}</div>
+    <div class="p-head">
+      <h3>${p.name}</h3>
+      <p class="p-meta">${st ? `На складе <b class="num">${st}</b>` : 'Склад пуст'}${burn ? `, <span class="burn">${burn} ${plural(burn,'сгорит','сгорят','сгорят')} сегодня</span>` : ''}</p>
+      <p class="p-sub">${p.life ? `Годен ${p.life} ${plural(p.life,'день','дня','дней')}` : 'Не портится'}, закупка ${p.cost}${NB}₽</p>
+      ${lastHTML(G.last[id])}
+    </div>
+    <div class="p-price">
+      <label class="fl" for="price-${id}">Цена${aP ? '<i class="auto">авто</i>' : ''}</label>
+      <div class="step tag${aP ? ' is-auto' : ''}">
+        ${aP ? '' : `<button class="sb" id="pm-${id}" data-act="price" data-d="-1" aria-label="Снизить цену: ${p.name}">−</button>`}
+        <input id="price-${id}" data-k="price" data-id="${id}" type="number" inputmode="numeric" min="1" step="1" value="${price}"${aP ? ' disabled' : ''}><span class="rub">₽</span>
+        ${aP ? '' : `<button class="sb" id="pp-${id}" data-act="price" data-d="1" aria-label="Поднять цену: ${p.name}">+</button>`}
+      </div>
+      <small class="${margin<=0 ? 'neg' : ''}">${margin>0 ? `Маржа ${margin}${NB}₽` : 'Продажа в убыток'}, обычно ${p.ref}${NB}₽</small>
+    </div>
+    <div class="p-fc">
+      <span class="fl">Прогноз</span>
+      <b class="num">${Math.round(f)}<span>шт</span></b>
+      <small title="базовый спрос × погода × цена${extra!==1 ? ' × точки и репутация' : ''}">${dec(m.L,1)} × ${dec(m.w[G.wf])} × ${dec(Math.pow(price/p.ref, -m.e))}${extra!==1 ? ` × ${dec(extra)}` : ''}</small>
+    </div>
+    <div class="p-order">
+      <label class="fl" for="order-${id}">Заказ${aO ? '<i class="auto">авто</i>' : ''}</label>
+      <div class="step qty${aO ? ' is-auto' : ''}">
+        ${aO ? '' : `<button class="sb" id="om-${id}" data-act="order" data-d="-5" aria-label="Заказать на 5 меньше: ${p.name}">−5</button>`}
+        <input id="order-${id}" data-k="order" data-id="${id}" type="number" inputmode="numeric" min="0" step="1" value="${order}"${aO ? ' disabled' : ''}>
+        ${aO ? '' : `<button class="sb" id="op-${id}" data-act="order" data-d="5" aria-label="Заказать на 5 больше: ${p.name}">+5</button>`}
+      </div>
+      ${aO ? `<small>Утром закажет ${order} шт</small>` : `<button class="rec" id="rec-${id}" data-rec="${id}"${order===rec ? ' disabled' : ''}>По прогнозу: ${rec}</button>`}
+    </div>
+  </article>`;
+}
+function renderShop(){
+  applyAutomation();
+  $('shelfTitle').textContent = G.over ? 'Магазин закрыт' : `Витрина на день ${G.day}`;
+  $('prodRows').innerHTML = PRODUCTS.map(rowHTML).join('');
+  $('fillRec').disabled = G.use.autoOrder || G.over;
+  $('hint').hidden = !U.hint || G.hist.length > 2;
+  renderTill();
+}
+function refreshRow(id){
+  const act = document.activeElement && document.activeElement.id;
+  const row = $('row-'+id); if(!row) return;
+  row.outerHTML = rowHTML(PBY[id]);
+  if(act && $(act)) $(act).focus();
+  renderTill(); updateScene(); renderCaption();
+}
+function plan(){
+  let buy = 0, units = 0, rev = 0, cogs = 0;
+  for(const p of PRODUCTS){
+    const q = Math.max(0, G.order[p.id] || 0), avail = stock(p.id) + q;
+    const sell = Math.min(avail, forecast(p.id, G.price[p.id], G.wf));
+    buy += q*p.cost; units += q; rev += sell*G.price[p.id]; cogs += sell*p.cost;
+  }
+  return {buy, units, profit: rev - cogs - dailyFixed()};
+}
+function renderTill(){
+  const pl = plan(), room = Math.max(0, capacity() - totalStock());
+  $('sumBuy').textContent = money(pl.buy);
+  const ep = $('expProfit');
+  ep.innerHTML = `<span class="xl">Ожидаемая прибыль</span><span class="xs">Прибыль ≈</span> ${signed(Math.round(pl.profit))}`;
+  ep.className = pl.profit >= 0 ? 'pos' : 'neg';
+  $('fixedCost').textContent = money(dailyFixed());
+  const after = totalStock() + Math.min(pl.units, room);
+  $('capTxt').textContent = `${after} из ${capacity()} шт`;
+  $('capBar').style.width = Math.min(100, after/capacity()*100) + '%';
+  $('capMeter').classList.toggle('full', pl.units > room);
+  const warn = [];
+  if(pl.units > room) warn.push(`Не поместится на склад ${pl.units - room} шт, их не привезут.`);
+  if(pl.buy > G.cash) warn.push(`Денег хватит не на всё: закупим на ${money(Math.max(0, G.cash))}.`);
+  $('tillWarn').hidden = !warn.length; $('tillWarn').textContent = warn.join(' ');
+  const au = [G.use.autoOrder && 'автозаказ', G.use.autoPrice && 'автоцены'].filter(Boolean);
+  $('tillAuto').hidden = !au.length; $('tillAuto').textContent = au.length ? `Включены: ${au.join(' и ')}.` : '';
+  const btn = $('openDay');
+  btn.disabled = G.over;
+  btn.textContent = G.over ? 'Магазин закрыт' : `Открыть день ${G.day}`;
+}
+
+function renderBooks(){
+  const h = G.hist;
+  const rev = h.reduce((a,x)=>a+x.rev, 0), pr = h.reduce((a,x)=>a+x.profit, 0);
+  const last7 = h.slice(-7).reduce((a,x)=>a+x.profit, 0);
+  const best = h.reduce((a,x)=> !a || x.profit > a.profit ? x : a, null);
+  if(h.length){
+    $('booksTitle').textContent = pr >= 0 ? `За ${h.length} ${plural(h.length,'день','дня','дней')} заработано ${money(pr)}` : `За ${h.length} ${plural(h.length,'день','дня','дней')} убыток ${money(-pr)}`;
+    $('booksLead').textContent = `Средняя прибыль за последние 7 дней: ${signed(Math.round(last7/Math.min(7, h.length)))} в день. Покупки развития сюда не входят.`;
+  }
+  $('fRev').textContent = money(rev);
+  $('fProfit').textContent = signed(pr); $('fProfit').className = 'num ' + (pr<0 ? 'neg' : '');
+  $('f7').textContent = signed(last7); $('f7').className = 'num ' + (last7<0 ? 'neg' : '');
+  $('fBest').innerHTML = best ? `${signed(best.profit)}<small>день ${best.d}</small>` : 'нет';
+  $('ledger').innerHTML = G.ledger.slice(-250).reverse().filter(l=>l.a!==0)
+    .map(l=>`<tr><td class="num">${l.d}</td><td>${esc(noEmoji(l.t))}</td><td class="r ${l.a<0 ? 'neg' : 'pos'}">${signed(l.a)}</td></tr>`).join('')
+    || `<tr><td colspan="3">Пока пусто. Откройте первый день, и здесь появятся закупки, выручка и аренда.</td></tr>`;
+  drawCharts();
+}
+
+function renderGrowth(){
+  const steps = [
+    {svg:MINI_KIOSK, name:'Ларёк', sub:'старт', done:true, now:G.stage===0},
+    {svg:miniShops(1), name:'Магазин', sub:money(SHOP_PRICE), done:G.stage>=1, now:G.stage===1},
+    {svg:miniShops(2), name:'Сеть из 2 точек', sub:money(20000), done:G.outlets>=2, now:G.stage===2 && G.outlets===2},
+    {svg:miniShops(3), name:'Сеть из 3 точек', sub:'цель игры', done:G.outlets>=3, now:G.outlets>=3},
+  ];
+  $('path').innerHTML = steps.map(s=>`<li class="${s.now ? 'now' : s.done ? 'done' : ''}">${s.svg}<b>${s.name}</b><span>${s.now ? 'вы здесь' : s.done ? 'пройдено' : s.sub}</span></li>`).join('');
+
+  const isShop = G.stage===0, price = isShop ? SHOP_PRICE : outletPrice();
+  const nextScale = isShop ? STAGES[1].scale : STAGES[1].scale*(G.outlets+1);
+  const need = PRODUCTS.reduce((a,p)=>a + forecast(p.id, p.ref, 'sun')/scale()*nextScale*M.params[p.id].k*p.cost, 0);
+  const lack = price - G.cash;
+  $('growthTitle').textContent = G.won ? `Цель достигнута: сеть из ${G.outlets} точек` : isShop ? `Следующая цель: магазин за ${money(SHOP_PRICE)}` : `Следующая цель: точка №${G.outlets+1}`;
+  $('nextStep').innerHTML = `<div>
+      <h3>${isShop ? 'Переехать в магазин' : `Открыть точку №${G.outlets+1}`}</h3>
+      <ul>
+        <li>Покупателей ×${dec(nextScale/scale(), 1)}</li>
+        <li>Склад ${fmt(isShop ? 520 : 520*(G.outlets+1))} шт</li>
+        <li>Расходы ${money(isShop ? 1600 : 1600*(G.outlets+1))} в день</li>
+      </ul>
+      <p>На закупку после расширения понадобится около ${money(Math.round(need/10)*10)} в день. Оставьте оборотные деньги, иначе полки опустеют и упадёт репутация.</p>
+    </div>
+    <button class="btn big" data-buy="${isShop ? 'shop' : 'outlet'}"${lack>0 || G.over ? ' disabled' : ''}>${lack>0 ? `Не хватает ${money(lack)}` : `Купить за ${money(price)}`}</button>`;
+
+  $('autos').innerHTML = Object.entries(UPGRADES).map(([k,u])=>{
+    const owned = G.owned[k], lackU = u.price - G.cash;
+    return `<div class="auto-card">${AUTO_ICON[k]}<h3>${u.name}</h3><p>${u.desc}</p>
+      <div class="act">${owned
+        ? `<label class="switch"><input type="checkbox" data-use="${k}"${G.use[k] ? ' checked' : ''}>${G.use[k] ? 'Включён' : 'Выключен'}</label>`
+        : `<button class="btn primary small" data-buy="${k}"${lackU>0 || G.over ? ' disabled' : ''}>${lackU>0 ? `Не хватает ${money(lackU)}` : `Купить за ${money(u.price)}`}</button>`}</div></div>`;
+  }).join('');
+}
+
+const P_NAME = {L:'базовый спрос', e:'чувствительность к цене', k:'запас сверх прогноза'};
+function paramKey(c){
+  if(c.p) return c.p;
+  if(c.param==='Базовый спрос') return 'L';
+  if(c.param==='Эластичность') return 'e';
+  if(c.param==='Запас прочности') return 'k';
+  const w = WKEYS.find(k => String(c.param).includes(WEATHER[k].name));
+  return w ? 'w:'+w : '';
+}
+const paramLabel = c => { const k = paramKey(c); return k.startsWith('w:') ? 'спрос ' + WEATHER[k.slice(2)].loc : (P_NAME[k] || esc(c.param)); };
+const paramVal = (c, v) => paramKey(c)==='k' ? `+${Math.round((v-1)*100)}%` : dec(v, paramKey(c)==='L' ? 1 : 2);
+const sensWord = e => e < .8 ? 'низкая' : e < 1.3 ? 'средняя' : 'высокая';
+function changeLI(c){
+  return `<li>${ICON[c.id] || ''}<div><b>${PBY[c.id] ? PBY[c.id].name : ''}</b>: ${paramLabel(c)} ${paramVal(c, c.from)} → <b>${paramVal(c, c.to)}</b><small>${esc(noEmoji(c.why))}</small></div></li>`;
+}
+function renderLearn(){
+  $('adaptOn').checked = M.on;
+  const init = INIT_MODEL().params;
+  const maxL = Math.max(...PRODUCTS.map(p=>Math.max(init[p.id].L, M.params[p.id].L)), 1);
+  $('learnGrid').innerHTML = PRODUCTS.map(p=>{
+    const m = M.params[p.id], i0 = init[p.id];
+    return `<article class="lp"><header>${ICON[p.id]}<h3>${p.name}</h3></header>
+      <div class="lp-row"><span>Базовый спрос</span><b class="num">${dec(i0.L,0)} → ${dec(m.L,1)}</b></div>
+      <div class="lp-bar" aria-hidden="true"><i style="width:${m.L/maxL*100}%"></i><u style="left:${i0.L/maxL*100}%"></u></div>
+      <div class="lp-row"><span>Чувствительность к цене</span><b>${sensWord(m.e)}, ${dec(m.e)}</b></div>
+      <div class="lp-row"><span>Спрос в разную погоду</span></div>
+      <div class="lp-wx">${WKEYS.map(w=>`<span class="${m.w[w]>1.05 ? 'up' : m.w[w]<.95 ? 'down' : ''}" title="Спрос ${WEATHER[w].loc}: ×${dec(m.w[w])}">${WX[w]}×${dec(m.w[w])}</span>`).join('')}</div>
+      <div class="lp-row"><span>Заказ сверх прогноза</span><b>+${Math.round((m.k-1)*100)}%</b></div>
+    </article>`;
+  }).join('');
+
+  const ev = M.errHistory.filter(e=>e.v!==null);
+  if(ev.length >= 6){
+    const avg = a => a.reduce((s,e)=>s+e.v, 0)/a.length;
+    const w = ev.length >= 14 ? 7 : 3, a = Math.round(avg(ev.slice(0,w))), b = Math.round(avg(ev.slice(-w)));
+    $('learnTitle').textContent = b <= a ? `Ошибка прогноза снизилась с ${a}% до ${b}%` : `Ошибка прогноза выросла с ${a}% до ${b}%`;
+    $('errNote').textContent = `Средняя ошибка по товарам, которых хватило; при дефиците настоящий спрос неизвестен. Толстая линия — среднее за 5 дней. Заголовок сравнивает первые и последние ${w} ${plural(w,'день','дня','дней')}.`;
+  } else if(M.log.length) $('learnTitle').textContent = `Система учится: ${M.log.length} ${plural(M.log.length,'изменение','изменения','изменений')} параметров`;
+  else $('learnTitle').textContent = 'Система пока ничего не знает о покупателях';
+
+  const byDay = {};
+  for(const c of M.log.slice(-120)) (byDay[c.d] = byDay[c.d] || []).push(c);
+  const days = Object.keys(byDay).map(Number).sort((a,b)=>b-a);
+  $('adaptLog').innerHTML = days.length
+    ? days.map(d=>`<h4>День ${d}</h4><ul>${byDay[d].map(changeLI).join('')}</ul>`).join('')
+    : `<p class="empty">Изменений пока нет. Откройте пару дней, и здесь появится причина каждого сдвига.</p>`;
+  drawCharts();
+}
+function renderBadge(){
+  const n = M.log.filter(c=>c.d > U.seenDay).length;
+  const b = $('learnBadge');
+  b.hidden = !n || currentTab==='learn';
+  b.textContent = n > 99 ? '99+' : '+' + n;
+}
+
+/* ---------- charts (SVG, drawn at the element's width) ---------- */
+function niceTicks(lo, hi){
+  const step0 = (hi-lo)/4, mag = Math.pow(10, Math.floor(Math.log10(step0))), e = step0/mag;
+  const step = (e>=7.5 ? 10 : e>=3.5 ? 5 : e>=1.5 ? 2 : 1)*mag;
+  const out = [];
+  for(let v=Math.floor(lo/step)*step; v<=Math.ceil(hi/step)*step + step/2; v+=step) out.push(+v.toFixed(6));
+  return out;
+}
+const axisFmt = v => Math.abs(v) >= 10000 ? `${(v/1000).toLocaleString('ru-RU',{maximumFractionDigits:0})}${NB}тыс` : fmt(v);
+function drawChart(svg, xs, ys, o){
+  if(!svg || !svg.clientWidth) return;
+  const W = svg.clientWidth, H = 210;
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if(!ys.length){ svg.innerHTML = `<text class="ch-txt" x="${W/2}" y="${H/2}" text-anchor="middle">${o.empty}</text>`; return; }
+  const pl = 58, pr = 16, pt = 22, pb = 28, iw = W-pl-pr, ih = H-pt-pb, n = ys.length;
+  const ticks = niceTicks(Math.min(0, ...ys), Math.max(o.floor || 1, ...ys));
+  const lo = ticks[0], hi = ticks[ticks.length-1];
+  const Y = v => pt + (1 - (v-lo)/(hi-lo))*ih;
+  const X = o.bars ? i => pl + (i+.5)*iw/n : i => pl + (n===1 ? iw/2 : i*iw/(n-1));
+  let s = '';
+  for(const t of ticks) s += `<line class="ch-grid" x1="${pl}" x2="${W-pr}" y1="${f1(Y(t))}" y2="${f1(Y(t))}"/><text class="ch-txt" x="${pl-8}" y="${f1(Y(t)+4)}" text-anchor="end">${axisFmt(t)}${o.suffix || ''}</text>`;
+  const every = Math.max(1, Math.ceil(n/8));
+  xs.forEach((x,i)=>{ if(i%every===0 || i===n-1) s += `<text class="ch-txt" x="${f1(X(i))}" y="${H-8}" text-anchor="middle">${x}</text>`; });
+  if(o.bars){
+    const bw = Math.max(3, Math.min(28, iw/n*.64));
+    ys.forEach((v,i)=>{ const y0 = Y(0), y1 = Y(v); s += `<rect class="ch-bar${v<0 ? ' neg' : ''}" x="${f1(X(i)-bw/2)}" y="${f1(Math.min(y0,y1))}" width="${f1(bw)}" height="${f1(Math.max(1, Math.abs(y1-y0)))}" rx="2"/>`; });
+  } else {
+    const pts = ys.map((v,i)=>`${f1(X(i))},${f1(Y(v))}`);
+    if(o.trend){
+      const ma = ys.map((_,i)=>{ const a = ys.slice(Math.max(0,i-4), i+1); return a.reduce((t,v)=>t+v,0)/a.length; });
+      s += `<path class="ch-line raw" d="M${pts.join('L')}"/><path class="ch-trend" d="M${ma.map((v,i)=>`${f1(X(i))},${f1(Y(v))}`).join('L')}"/>`;
+      ys = ma;
+    } else {
+      s += `<path class="ch-area" d="M${f1(X(0))},${f1(Y(Math.max(lo,0)))}L${pts.join('L')}L${f1(X(n-1))},${f1(Y(Math.max(lo,0)))}Z"/><path class="ch-line" d="M${pts.join('L')}"/>`;
+      if(n <= 40) ys.forEach((v,i)=>{ s += `<circle class="ch-dot" cx="${f1(X(i))}" cy="${f1(Y(v))}" r="2.8"/>`; });
+    }
+  }
+  const last = ys[n-1];
+  s += `<text class="ch-last" x="${f1(Math.min(X(n-1), W-pr))}" y="${f1(Math.max(14, Y(Math.max(last,0)) - 8))}" text-anchor="end">${fmt(last)}${o.suffix || ''}</text>`;
+  svg.innerHTML = s;
+}
+function drawCharts(){
+  if(currentTab==='books'){
+    drawChart($('cProfit'), G.hist.map(h=>h.d), G.hist.map(h=>h.profit), {bars:true, empty:'Прибыль появится после первого дня'});
+    drawChart($('cCash'), G.hist.map(h=>h.d), G.hist.map(h=>h.cash), {empty:'Касса появится после первого дня'});
+  }
+  if(currentTab==='learn'){
+    const ev = M.errHistory.filter(e=>e.v!==null);
+    drawChart($('cErr'), ev.map(e=>e.d), ev.map(e=>e.v), {suffix:'%', floor:10, trend:true, empty:'Ошибка появится после первого дня'});
+  }
+}
+
+/* ---------- day report: the receipt ---------- */
+function showReport(r){
+  const lines = r.results.filter(x=>x.sold>0).map(x=>`<tr><td>${PBY[x.id].name}</td><td class="q">${x.sold} × ${x.price}</td><td class="s">${fmt(x.sold*x.price)}</td></tr>`).join('')
+    || `<tr><td colspan="3">Продаж не было</td></tr>`;
+  const lost = r.results.filter(x=>x.lost>0).map(x=>`${PBY[x.id].name} ${x.lost}`);
+  const spoiled = r.results.filter(x=>x.spoiled>0).map(x=>`${PBY[x.id].name} ${x.spoiled}`);
+  const repD = Math.round(G.rep*100) - Math.round(r.rep0*100);
+  let bars = ''; for(let k=0;k<44;k++){ const w = 1 + Math.floor(hr(r.dayDone*97 + k)*3); bars += `<i style="width:${w}px"></i>`; }
+  $('receipt').innerHTML = `
+    <div class="r-head"><b id="repTitle">${esc(r.shop)}</b><span>Кассовый чек за день ${r.dayDone}</span><span class="r-wx">${WX[r.weather]}${cap1(WEATHER[r.weather].name)}</span></div>
+    <div class="r-sep"></div>
+    <table class="r-lines">${lines}</table>
+    <div class="r-sep"></div>
+    <dl class="r-tot">
+      <div><dt>Выручка</dt><dd>${fmt(r.revenue)}</dd></div>
+      <div><dt>Себестоимость</dt><dd>−${fmt(r.cogs)}</dd></div>
+      ${r.writeoff ? `<div><dt>Списано просрочки</dt><dd>−${fmt(r.writeoff)}</dd></div>` : ''}
+      <div><dt>${G.stage===0 ? 'Аренда' : 'Аренда и персонал'}</dt><dd>−${fmt(r.fixed)}</dd></div>
+    </dl>
+    <div class="r-sep dbl"></div>
+    <div class="r-total${r.profit<0 ? ' neg' : ''}"><span>Итог дня</span><b>${signed(r.profit)}</b></div>
+    <div class="r-sep"></div>
+    ${lost.length ? `<p class="r-note">Не хватило: ${lost.join(', ')}</p>` : `<p class="r-note">Всего хватило</p>`}
+    ${spoiled.length ? `<p class="r-note">Списано: ${spoiled.join(', ')}</p>` : ''}
+    ${r.clipped ? `<p class="r-note">Не привезли ${r.clipped} шт: не хватило места или денег</p>` : ''}
+    <p class="r-note">Репутация ${Math.round(G.rep*100)}% (${repD>=0 ? '+' : '−'}${Math.abs(repD)})</p>
+    ${r.ad.err!==null ? `<p class="r-note">Ошибка прогноза ${Math.round(r.ad.err)}%</p>` : ''}
+    <div class="r-code" aria-hidden="true">${bars}</div>`;
+
+  const ch = r.ad.changes.slice().sort((a,b)=>Math.abs(b.to-b.from)/Math.max(b.from,.01) - Math.abs(a.to-a.from)/Math.max(a.from,.01));
+  $('learned').innerHTML = !M.on
+    ? `<h3>Обучение выключено</h3><p class="note">Параметры заморожены, прогноз не меняется. Включить можно во вкладке «Адаптация».</p>`
+    : ch.length
+      ? `<h3>Чему система научилась за день</h3><p class="note">${ch.length} ${plural(ch.length,'изменение','изменения','изменений')}, главные ниже. Остальные во вкладке «Адаптация».</p><ul>${ch.slice(0,5).map(changeLI).join('')}</ul>`
+      : `<h3>Прогноз совпал с фактом</h3><p class="note">Параметры почти не сдвинулись.</p>`;
+  if(G.over) $('learned').innerHTML += `<p class="note neg"><b>Касса ушла в минус, магазин закрыт.</b> Начните заново кнопкой внизу страницы.</p>`;
+  $('report').showModal();
+  $('report').scrollTop = 0;
+}
+
+/* =========================================================
+   Tabs, events, boot
+   ========================================================= */
+let currentTab = 'shop', busy = false;
+const TABS = ['shop','books','growth','learn'];
+function showTab(t){
+  if(!TABS.includes(t)) t = 'shop';
+  currentTab = t;
+  for(const k of TABS){ $('t-'+k).hidden = k!==t; $('tab-'+k).setAttribute('aria-selected', k===t); }
+  document.body.classList.toggle('on-shop', t==='shop');
+  if(t==='learn'){ U.seenDay = G.day - 1; save(); }
+  renderView(); renderBadge();
+}
+function renderView(){
+  if(currentTab==='shop') renderShop();
+  if(currentTab==='books') renderBooks();
+  if(currentTab==='growth') renderGrowth();
+  if(currentTab==='learn') renderLearn();
+}
+function renderAll(){ renderTop(); renderCaption(); drawScene(); renderView(); renderBadge(); }
+
+async function onOpenDay(){
+  if(busy || G.over) return;
+  busy = true;
+  const btn = $('openDay'); btn.disabled = true; btn.textContent = 'Покупатели идут…';
+  await sceneTrade();
+  const r = simulateDay();
+  renderAll();
+  busy = false;
+  if(r) showReport(r);
+}
+
+document.addEventListener('click', e=>{
+  const t = e.target.closest('button'); if(!t) return;
+  if(t.dataset.act){
+    const id = t.closest('.prod').dataset.id, d = +t.dataset.d;
+    if(t.dataset.act==='price'){ G.price[id] = Math.max(1, (G.price[id]||1) + d); }
+    else { G.order[id] = Math.max(0, (G.order[id]||0) + d); }
+    save(); refreshRow(id); return;
+  }
+  if(t.dataset.rec){ const id = t.dataset.rec; G.order[id] = recommendedOrder(id); save(); refreshRow(id); return; }
+  if(t.dataset.buy){ buy(t.dataset.buy); return; }
+  if(t.dataset.t){ location.hash = t.dataset.t; showTab(t.dataset.t); return; }
+});
+document.addEventListener('change', e=>{
+  const t = e.target;
+  if(t.dataset && t.dataset.k){
+    const id = t.dataset.id, isP = t.dataset.k==='price';
+    const v = Math.max(isP ? 1 : 0, Math.round(+t.value || 0));
+    if(isP){
+      G.price[id] = v; const p = PBY[id];
+      toast(v < p.cost ? `${p.name}: цена ниже закупочной (${p.cost} ₽), каждая продажа в убыток.` : `${p.name}: цена ${v} ₽, прогноз пересчитан.`);
+    } else G.order[id] = v;
+    save(); refreshRow(id);
+  }
+  if(t.dataset && t.dataset.use){ G.use[t.dataset.use] = t.checked; save(); renderAll(); toast(`${UPGRADES[t.dataset.use].name} ${t.checked ? 'включён' : 'выключен'}.`); }
+});
+$('openDay').addEventListener('click', onOpenDay);
+$('closeRep').addEventListener('click', ()=>$('report').close());
+$('fillRec').addEventListener('click', ()=>{ for(const p of PRODUCTS) G.order[p.id] = recommendedOrder(p.id); save(); renderShop(); updateScene(); toast('Заказ заполнен: прогноз плюс запас, минус остаток на складе.'); });
+$('hintClose').addEventListener('click', ()=>{ U.hint = false; save(); $('hint').hidden = true; });
+$('adaptOn').addEventListener('change', e=>{ M.on = e.target.checked; save(); toast(M.on ? 'Обучение включено.' : 'Обучение выключено: параметры заморожены.'); });
+function confirm2(id, label){
+  const b = $(id);
+  if(b.dataset.armed){ delete b.dataset.armed; b.textContent = b.dataset.orig; return true; }
+  b.dataset.orig = b.textContent; b.dataset.armed = '1'; b.textContent = label;
+  setTimeout(()=>{ if(b.dataset.armed){ delete b.dataset.armed; b.textContent = b.dataset.orig; } }, 3000);
+  return false;
+}
+$('resetAdapt').addEventListener('click', ()=>{ if(!confirm2('resetAdapt', 'Нажмите ещё раз')) return; M = INIT_MODEL(); U.seenDay = G.day - 1; save(); renderAll(); toast('Адаптация сброшена к стартовым значениям. Игра продолжается.'); });
+$('resetAll').addEventListener('click', ()=>{ if(!confirm2('resetAll', 'Нажмите ещё раз, всё обнулится')) return; newGame(); M = INIT_MODEL(); U = {hint:true, seenDay:0}; save(); location.hash = 'shop'; showTab('shop'); renderAll(); window.scrollTo(0,0); toast('Новая игра. В кассе 3 000 ₽.'); });
+$('exportBtn').addEventListener('click', ()=>{
+  const json = JSON.stringify({model:M, game:{day:G.day, cash:G.cash, stage:G.stage, outlets:G.outlets}}, null, 2);
+  const showBox = () => { $('jsonBox').hidden = false; $('jsonTxt').value = json; $('jsonTxt').select(); toast('Скопируйте JSON из поля ниже.'); };
+  try{ navigator.clipboard.writeText(json).then(()=>toast('Параметры адаптации скопированы в буфер обмена.'), showBox); }catch(err){ showBox(); }
+});
+addEventListener('hashchange', ()=>showTab(location.hash.slice(1)));
+const sceneRO = new ResizeObserver(()=>drawScene()); sceneRO.observe($('scene'));
+const chartRO = new ResizeObserver(()=>drawCharts()); for(const id of ['cProfit','cCash','cErr']) chartRO.observe($(id));
+new MutationObserver(()=>drawScene()).observe(document.documentElement, {attributes:true, attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', ()=>drawScene());
+if(document.fonts) document.fonts.ready.then(()=>drawScene());
+
+load();
+showTab(location.hash.slice(1) || 'shop');
+renderAll();
+
+// hook for automated checks
+window.__game = {get G(){return G}, get M(){return M}, buy, forecast, recommendedOrder, optimalPrice, render: renderAll,
+  openDay(){ const r = simulateDay(); renderAll(); if(r) showReport(r); return r; }};
+}
+</script>
+</body>
+</html>
